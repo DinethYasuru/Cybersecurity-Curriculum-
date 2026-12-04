@@ -16,6 +16,6 @@ window.ACM_SESSIONS=[
   {n:9,title:'Ethical Hacking',desc:'Real attack tools, with a study mindset.'},
   {n:11,title:'Virtualization',desc:'Build your own safe lab.'},
   {n:12,title:'AI for Security',desc:'AI tools, vibe coding and web hosting.'},
-  {n:'12b',title:'Vibe Coding',desc:'Build real apps by describing them to AI, keep them safe, and host them free on GitHub Pages.',file:'Cyber_Session_12b_Vibe_Coding.html',slides:43},
+  {n:'12b',title:'Vibe Coding',desc:'Build real apps by describing them to AI, keep them safe, and host them free on GitHub Pages.',file:'Cyber_Session_12b_Vibe_Coding.html',slides:46},
   {n:13,title:'Final Assessment',desc:'Show what you learned.'}
 ];

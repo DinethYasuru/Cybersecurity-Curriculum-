@@ -1832,6 +1832,44 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
       <aside class="nt"><ul><li>We use VS Code with the Kilo Code extension and a free Gemini Flash API key from Google AI Studio, plus the Live Server extension to preview.</li><li>Free tiers, limits and model names change often. Check before class and tell students it may differ later.</li><li>Any tool works for the lesson: the skills (describing, testing, reviewing) carry over.</li></ul></aside>
     </section>
 
+    <section class="slide" data-id="github" data-title="What is GitHub?">
+      <div class="wrap">
+        <h2 class="split-words h2s">First: what is <span class="red">GitHub?</span></h2>
+        <div class="cards" style="--cw:250px">
+          <div class="card b"><i class="ic" data-ic="book"></i><div class="big">Git</div><p>A time machine for your files. It saves every version.</p></div>
+          <div class="card b"><i class="ic" data-ic="globe"></i><div class="big">GitHub</div><p>A website that stores Git projects online, free.</p></div>
+          <div class="card b"><i class="ic" data-ic="house"></i><div class="big">Repository</div><p>One project's folder, with its whole history.</p></div>
+          <div class="card b ink"><i class="ic" data-ic="list"></i><div class="big">Like Docs</div><p>See old versions and go back to any.</p></div>
+        </div>
+      </div>
+      <aside class="nt"><ul><li>Some students will have never heard of it, so go slowly. Start with the question they already know: "Have you ever used version history in Google Docs, or a save point in a game?" Git is that, for code.</li><li>Git is the tool that tracks changes on your computer. GitHub is a website that keeps a copy online, so the project is backed up and can be shared.</li><li>A repository (or "repo") is just a project folder that Git is watching. Its history lives with it.</li></ul></aside>
+    </section>
+
+    <section class="slide" data-id="ghworld" data-title="GitHub in the real world">
+      <div class="wrap">
+        <h2 class="split-words h2s">Who uses it? <span class="red">Everyone.</span></h2>
+        <div class="cards" style="--cw:250px">
+          <div class="card b"><i class="ic" data-ic="person"></i><div class="big">Millions of developers</div><p>Students, freelancers and big companies.</p></div>
+          <div class="card b"><i class="ic" data-ic="cog"></i><div class="big">Open source lives here</div><p>VS Code, Python and Kilo Code are all on GitHub.</p></div>
+          <div class="card b"><i class="ic" data-ic="sat"></i><div class="big">Even NASA</div><p>It shares open-source code on GitHub too.</p></div>
+          <div class="card b ink"><i class="ic" data-ic="bag"></i><div class="big">Your portfolio</div><p>Employers look at the projects you've published.</p></div>
+        </div>
+      </div>
+      <aside class="nt"><ul><li>Real-world anchors: the editor we use (VS Code), the Python language and the Kilo Code extension all keep their code on GitHub for anyone to read. Microsoft owns GitHub (since 2018), and NASA publishes open-source projects there.</li><li>For the students: GitHub is where you will keep the apps you build today, and the same account is how you publish a free website (GitHub Pages) in Part 6.</li><li>It's also a safety tool: your work is backed up online, and you can undo a mistake.</li></ul></aside>
+    </section>
+
+    <section class="slide" data-id="ghwords" data-title="GitHub words">
+      <div class="wrap">
+        <div class="labhead"><h2 class="split-words h2s">Three words <span class="red">to know.</span></h2><span class="pill">Tap a card</span></div>
+        <div class="flips nosw">
+          <button class="fc" type="button"><span class="fcin"><span class="fcf">Repository</span><span class="fcb"><b>The project folder</b>Like one notebook for one subject.</span></span></button>
+          <button class="fc" type="button"><span class="fcin"><span class="fcf">Commit</span><span class="fcb"><b>A save point</b>A snapshot with a note on what changed.</span></span></button>
+          <button class="fc" type="button"><span class="fcin"><span class="fcf">Push</span><span class="fcb"><b>Send it online</b>Upload your saved changes to GitHub.</span></span></button>
+        </div>
+      </div>
+      <aside class="nt">You don't need to learn the command line today: we upload the file in the browser in Part 6. The words matter because the security slides mention commits (never commit a key) and .gitignore (tells Git which files to leave out).</aside>
+    </section>
+
     <section class="slide" data-id="setup" data-title="Lab · Set up">
       <div class="wrap">
         <div class="labhead"><h2 class="split-words h2s">Lab 1 &middot; <span class="red">Set up.</span></h2><div class="row"><button class="btn ghost lt" data-min="10" type="button">Start 10 min</button><span class="ltc"></span></div></div>
@@ -1840,7 +1878,7 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
           <button class="tick" type="button"><span><b>Add two extensions</b><small>Kilo Code and Live Server (Extensions panel)</small></span></button>
           <button class="tick" type="button"><span><b>Get a free API key</b><small>aistudio.google.com &rsaquo; Get API key</small></span></button>
           <button class="tick" type="button"><span><b>Connect Kilo Code</b><small>Paste the key in its settings, pick a Flash model</small></span></button>
-          <button class="tick" type="button"><span><b>Make a GitHub account</b><small>github.com &rsaquo; Sign up (used in Part 6)</small></span></button>
+          <button class="tick" type="button"><span><b>Make a GitHub account</b><small>github.com &rsaquo; Sign up, it is free (used in Part 6)</small></span></button>
         </div>
       </div>
       <aside class="nt">Walk the room. The usual snags: the extension installed but not enabled, a key pasted with a trailing space, or no Wi-Fi. Remind them: <b>the key is a password.</b> Never share it, screenshot it or paste it into a page. Help anyone stuck so they're ready by the break.</aside>
@@ -3049,6 +3087,9 @@ $$('.vote').forEach(v=>{
   v.addEventListener('click',()=>{VOTE[v.dataset.k]++;draw();});
   v.addEventListener('contextmenu',e=>{e.preventDefault();VOTE[v.dataset.k]=Math.max(0,VOTE[v.dataset.k]-1);draw();});
 });
+
+/* ---- flip cards ---- */
+$$('.fc').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('flip')));
 
 /* ---- live class: students follow the presenter, Unleash lets them play ---- */
 /* Presenter: press L (or the Live button). Students scan the QR; their copy follows
