@@ -10,12 +10,9 @@ window.ACM_SESSIONS=[
   {n:'4b',title:'MFA & Biometrics',desc:'Codes, push, passkeys and your face: how each one is beaten, and which to turn on first.',file:'Cyber_Session_4b_MFA_Biometrics.html',slides:42},
   {n:'4c',title:'Phishing & Scams',desc:'Spot the bait across email, SMS, calls and QR codes, dodge it, and the ethics of testing it.',file:'Cyber_Session_4c_Phishing.html',slides:34},
   {n:5,title:'Law, Ethics & Online Harm',desc:'Cyberbullying, cybercrime and the law in Sri Lanka: real scenarios, and what to do when it happens.',file:'Cyber_Session_5_Law_Ethics_Online_Harm.html',slides:37},
-  {n:6,title:'Networking Hardware',desc:'Routers, switches and firewalls up close.'},
   {n:7,title:'Malicious Apps, Part 1',desc:'How malware gets in and what it does.',file:'Cyber_Session_7_Malicious_Apps_Part1.html',slides:22},
-  {n:8,title:'Malicious Apps, Part 2',desc:'Spot it, stop it, clean it up.'},
-  {n:9,title:'Ethical Hacking',desc:'Real attack tools, with a study mindset.'},
   {n:11,title:'Virtualization & Kali Lab',desc:'What a virtual machine is, then install VirtualBox and Kali Linux step by step with real screenshots.',file:'Cyber_Session_11_Virtualization.html',slides:57},
-  {n:12,title:'AI for Security',desc:'AI tools, vibe coding and web hosting.'},
+  {n:12,title:'AI for Security',desc:'How AI defends you, how scammers use it, deepfakes, tricking chatbots, and using AI safely.',file:'Cyber_Session_12_AI_Security.html',slides:44},
   {n:'12b',title:'Vibe Coding',desc:'Build real apps by describing them to AI, keep them safe, and host them free on GitHub Pages.',file:'Cyber_Session_12b_Vibe_Coding.html',slides:46},
   {n:13,title:'Final Assessment',desc:'Show what you learned.'}
 ];
