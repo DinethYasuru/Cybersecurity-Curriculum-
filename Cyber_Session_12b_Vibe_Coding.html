@@ -2012,6 +2012,51 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
       <aside class="nt"><ul><li>If a key ever lands in a repo, deleting the file is not enough: the old version stays in history. Revoke the key and make a new one.</li><li>Our to-do app needs no key at all, which is the safest design. A page that has to call an AI service needs a server in between, which is beyond today.</li><li>Link back to Session 4 (passwords): same rule, a secret is only secret if only you have it.</li></ul></aside>
     </section>
 
+    <section class="slide" data-id="envkeys" data-title="Keep keys in .env">
+      <div class="wrap">
+        <h2 class="split-words h2s">Keep keys in a <span class="red">.env file.</span></h2>
+        <div class="jr">
+          <div class="jx b"><b>1 &middot; Make a .env file</b><span>One line per key: API_KEY=your-key</span></div>
+          <div class="jx b"><b>2 &middot; Ignore it in git</b><span>Add .env to .gitignore first</span></div>
+          <div class="jx b"><b>3 &middot; Read it from code</b><span>Never type the key into the code</span></div>
+          <div class="jx b"><b>4 &middot; Share a template</b><span>Commit .env.example with empty values</span></div>
+          <div class="jx b"><b>5 &middot; Separate keys</b><span>One for testing, one for real use</span></div>
+          <div class="jx b" style="border-color:var(--c-blue)"><b><span class="hl">6 &middot; Rotate if leaked</span></b><span>Revoke it and make a new one</span></div>
+        </div>
+      </div>
+      <aside class="nt"><ul><li>A .env file is plain text that your program reads when it starts (Node uses a package called dotenv, Python has python-dotenv). It does not encrypt anything: it just keeps the key out of your code and out of git.</li><li>Add .env to .gitignore <b>before the first commit</b>. If it was ever committed, the key is in the history, so revoke it.</li><li>.env.example shows other people which settings the project needs, without the real values.</li><li>GitHub scans for known key formats and can block a push that contains one (secret scanning and push protection): turn it on in the repository settings if it's available.</li><li>Tell Kilo Code or any AI tool: "read the key from an environment variable, never hard-code it".</li></ul></aside>
+    </section>
+
+    <section class="slide" data-id="nokey" data-title="A web page can't hide a key">
+      <div class="wrap">
+        <h2 class="split-words h2s">A web page <span class="red">can't hide</span> a key.</h2>
+        <div class="cards" style="--cw:240px">
+          <div class="card b"><i class="ic" data-ic="eye"></i><div class="big">Code is public</div><p>Anyone can press F12 or View Source and read it.</p></div>
+          <div class="card b"><i class="ic" data-ic="server"></i><div class="big">.env needs a server</div><p>It protects server code, not a page in the browser.</p></div>
+          <div class="card b"><i class="ic" data-ic="shield"></i><div class="big">Use a go-between</div><p>A small backend holds the key and calls the AI for you.</p></div>
+          <div class="card b ink"><i class="ic" data-ic="lock"></i><div class="big">Limit the key</div><p>Allowed sites only, usage limits and a spending cap.</p></div>
+        </div>
+      </div>
+      <aside class="nt"><ul><li>Our to-do app is a static page on GitHub Pages: no server, so a key placed in it would be readable by every visitor. That's why it uses no key at all.</li><li>If a page must use a paid or private API, the safe design is: browser asks your small backend (a serverless function on Cloudflare, Netlify or Vercel, for example), and the backend holds the key as a secret and calls the API. The browser never sees the key.</li><li>Some keys are meant for the browser (for example map keys). Those must be restricted to your website address and to the one service they need.</li><li>Always set a usage limit or spending cap so a leaked key can't run up a big bill.</li></ul></aside>
+    </section>
+
+    <section class="slide" data-id="structure" data-title="Secure by design">
+      <div class="wrap">
+        <h2 class="split-words h2s">Build it <span class="red">secure by design.</span></h2>
+        <div class="jr">
+          <div class="jx b"><b>Check all input</b><span>Never trust what users type</span></div>
+          <div class="jx b"><b>Show text safely</b><span>textContent, not innerHTML</span></div>
+          <div class="jx b"><b>Least privilege</b><span>A key gets only what it needs</span></div>
+          <div class="jx b"><b>Few trusted packages</b><span>Fewer parts, fewer holes</span></div>
+          <div class="jx b"><b>Keep it updated</b><span>Patch libraries and tools</span></div>
+          <div class="jx b"><b>HTTPS only</b><span>GitHub Pages gives you this</span></div>
+          <div class="jx b"><b>No secrets in the browser</b><span>Not in code, not in localStorage</span></div>
+          <div class="jx b" style="border-color:var(--c-blue)"><b><span class="hl">Use version control</span></b><span>Git lets you undo and audit</span></div>
+        </div>
+      </div>
+      <aside class="nt"><ul><li>The idea behind all eight is "defence in depth": assume any one layer can fail, so you have another behind it.</li><li>innerHTML with user text lets a person type a script that runs in the page (XSS). textContent shows it as plain text instead.</li><li>Least privilege: give a key, a token or an account the smallest set of permissions that still works.</li><li>Ask the AI directly: "review this for security problems", then check its answer yourself.</li></ul></aside>
+    </section>
+
     <section class="slide" data-id="ethics" data-title="Build for good">
       <div class="wrap">
         <h2 class="split-words h2s">AI will help. <span class="red">You're responsible.</span></h2>
@@ -2038,21 +2083,6 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
         </div>
       </div>
       <aside class="nt">An AI reviewing its own code is useful but not a guarantee: it can miss the same flaw it wrote. Treat its review as a second opinion, not a verdict.</aside>
-    </section>
-
-    <section class="slide" data-id="findbug" data-title="Find the problem">
-      <div class="wrap">
-        <h2 class="split-words h2s">What's wrong <span class="red">here?</span></h2>
-        <div class="qcs" style="--qw:260px">
-          <button class="qc" type="button"><span class="q">key = "AIza..." in the page</span><span class="ans b">Leaked key</span></button>
-          <button class="qc" type="button"><span class="q">box.innerHTML = userText</span><span class="ans b">Script injection</span></button>
-          <button class="qc" type="button"><span class="q">localStorage.setItem("pw", pw)</span><span class="ans b">Stored password</span></button>
-          <button class="qc" type="button"><span class="q">npm i fast-utils-ai-pro</span><span class="ans b">Check it's real</span></button>
-          <button class="qc" type="button"><span class="q">box.textContent = userText</span><span class="ans b">Safe</span></button>
-          <button class="qc" type="button"><span class="q">Key only in editor settings</span><span class="ans b">Safe</span></button>
-        </div>
-      </div>
-      <aside class="nt"><ul><li><b>innerHTML</b> with user text lets someone type a script that then runs in the page (XSS). <b>textContent</b> shows it as plain text instead.</li><li>A password in localStorage is readable by anyone who opens the browser tools, as we saw in Part 4.</li><li>Let the room argue each one before revealing.</li></ul></aside>
     </section>
 
     <!-- ===================== PART 6 · SHIP IT ===================== -->
@@ -2146,7 +2176,7 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
           <div class="jx b"><b>Describe clearly</b><span>goal, details, limits, output</span></div>
           <div class="jx b"><b>Small steps</b><span>one change at a time</span></div>
           <div class="jx b"><b>Read what it wrote</b><span>if you can't explain it, stop</span></div>
-          <div class="jx b"><b>Keys stay secret</b><span>never in the page or a prompt</span></div>
+          <div class="jx b"><b>Keys stay secret</b><span>.env file, never in the page</span></div>
           <div class="jx b"><b>Check packages</b><span>AI invents names</span></div>
           <div class="jx b"><b>Public means public</b><span>GitHub Pages shows everything</span></div>
           <div class="jx b"><b>Build for good</b><span>no scams, no malware</span></div>
@@ -2154,23 +2184,6 @@ html.safe *,html.safe *::before,html.safe *::after{animation-duration:1ms!import
         </div>
       </div>
       <aside class="nt">Ask a student to explain each card before you click. Good one to photograph.</aside>
-    </section>
-
-    <section class="slide" data-id="quiz" data-title="Quick fire">
-      <div class="wrap">
-        <h2 class="split-words h2s">Quick <span class="red">fire.</span></h2>
-        <div class="qcs" style="--qw:250px">
-          <button class="qc" type="button"><span class="q">Vibe coding = building by&hellip;</span><span class="ans b">Describing it</span></button>
-          <button class="qc" type="button"><span class="q">Where does an API key live?</span><span class="ans b">Editor only</span></button>
-          <button class="qc" type="button"><span class="q">Is localStorage private?</span><span class="ans b">No</span></button>
-          <button class="qc" type="button"><span class="q">Unknown package?</span><span class="ans b">Check it's real</span></button>
-          <button class="qc" type="button"><span class="q">GitHub Pages is&hellip;</span><span class="ans b">Public</span></button>
-          <button class="qc" type="button"><span class="q">First step with AI code?</span><span class="ans b">Read it</span></button>
-          <button class="qc" type="button"><span class="q">Vibe coding alone is&hellip;</span><span class="ans b">Not enough</span></button>
-          <button class="qc" type="button"><span class="q">Never paste into a prompt&hellip;</span><span class="ans b">Secrets</span></button>
-        </div>
-      </div>
-      <aside class="nt">Read the clue, let the room shout, then Next to show the answer (or click a card to peek).</aside>
     </section>
 
     <section class="slide" data-id="homework" data-title="Homework">
