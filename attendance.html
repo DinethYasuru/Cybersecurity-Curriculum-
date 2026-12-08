@@ -783,7 +783,7 @@ html[data-theme=dark] .vd[aria-pressed=true]{background:#0d48a8;border-color:#3a
 .vmap{display:grid;grid-template-columns:40px repeat(var(--n),minmax(0,1fr));gap:3px;user-select:none}
 .vm-h{text-align:center;line-height:1.05;padding-bottom:4px;font-family:'Outfit'}.vm-h small{display:block;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.vm-h b{font-size:.92rem;color:var(--ink)}.vm-h.off b,.vm-h.off small{color:var(--red)}
 .vm-t{font-size:.66rem;color:var(--muted);text-align:right;padding-right:4px;align-self:center;white-space:nowrap}
-.vm-cell{position:relative;height:26px;min-width:0;padding:0;border:0;border-radius:6px;cursor:pointer;font:700 .72rem 'Outfit';color:var(--navy);background:color-mix(in srgb,var(--navy) var(--a,0%),var(--canvas));transition:background .6s var(--ease),color .3s,transform .2s var(--ease),box-shadow .2s;animation:vmin .45s var(--ease) both;animation-delay:calc(var(--i)*16ms)}
+.vm-cell{position:relative;height:21px;min-width:0;padding:0;border:0;border-radius:6px;cursor:pointer;font:700 .72rem 'Outfit';color:var(--navy);background:color-mix(in srgb,var(--navy) var(--a,0%),var(--canvas));transition:background .6s var(--ease),color .3s,transform .2s var(--ease),box-shadow .2s;animation:vmin .45s var(--ease) both;animation-delay:calc(var(--i)*16ms)}
 .vm-cell i{font-style:normal}
 @keyframes vmin{from{opacity:0;transform:scale(.6)}}
 html[data-theme=dark] .vm-cell{background:color-mix(in srgb,#7fa2f0 var(--a,0%),rgba(255,255,255,.04))}
@@ -813,7 +813,7 @@ html[data-theme=dark] .vt-empty,html[data-theme=dark] .vt-top li{background:rgba
 .vt-who{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.vt-who span{font-size:.8rem;padding:2px 8px;border-radius:999px;background:var(--navy-50);color:var(--ink-2)}
 .vt-sel{margin-top:var(--s4);padding:14px;border-radius:12px;border:1px solid var(--line-2);animation:up .35s var(--ease) both}
 @media (max-width:380px){.vt-ticks .mn{display:none}}
-@media (max-width:420px){.vmap{grid-template-columns:32px repeat(var(--n),minmax(0,1fr));gap:2px}.vm-cell{height:24px;font-size:.66rem;border-radius:5px}.vm-t{font-size:.6rem;padding-right:2px}.vm-h b{font-size:.8rem}.vt-how li{flex-direction:column;text-align:center;font-size:.78rem;padding:8px 6px}.vt-pick{padding:14px 12px}}
+@media (max-width:420px){.vmap{grid-template-columns:32px repeat(var(--n),minmax(0,1fr));gap:2px}.vm-cell{height:19px;font-size:.62rem;border-radius:4px}.vm-t{font-size:.6rem;padding-right:2px}.vm-h b{font-size:.8rem}.vt-how li{flex-direction:column;text-align:center;font-size:.78rem;padding:8px 6px}.vt-pick{padding:14px 12px}}
 html[data-theme=dark] .upday{background:rgba(255,255,255,.06);border-color:var(--line-2)}
 html[data-theme=dark] .upday b,html[data-theme=dark] .upinfo b,html[data-theme=dark] .slt b{color:var(--ink)}
 html[data-theme=dark] .sl{border-color:var(--line-2)}
@@ -1946,7 +1946,7 @@ function countUp(el,to,ms){if(!el)return;const from=+(el.dataset.v||0);el.datase
   const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/(ms||700)),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1&&el.dataset.v==to)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function vMapHTML(p){const n=p.times.length;
   return `<div class="vmap" style="--n:${p.days.length}"><span></span>${p.days.map((d,i)=>`<span class="vm-h${p.blocked[d]?' off':''}" style="grid-column:${i+2}"><small>${DAYS[vWd(d)].slice(0,2)}</small><b>${+d.slice(8)}</b></span>`).join('')}
-    ${p.times.map((t,ti)=>`<span class="vm-t" style="grid-row:${ti+2};grid-column:1">${esc(v12(t).replace(':00',''))}</span>`).join('')}
+    ${p.times.map((t,ti)=>`<span class="vm-t${t.endsWith(':00')?'':' half'}" style="grid-row:${ti+2};grid-column:1">${t.endsWith(':00')?esc(v12(t).replace(':00','')):''}</span>`).join('')}
     ${p.days.map((d,di)=>p.blocked[d]?`<span class="vm-x" style="grid-column:${di+2};grid-row:2 / span ${n}"><em>${esc(p.blocked[d])}</em></span>`
       :p.times.map((t,ti)=>`<button type="button" class="vm-cell" data-x="${d} ${t}" style="grid-column:${di+2};grid-row:${ti+2};--i:${di+ti}"><i></i></button>`).join('')).join('')}</div>
     <div class="vm-key">Fewer<i style="--a:12%"></i><i style="--a:40%"></i><i style="--a:68%"></i><i style="--a:90%"></i>More students</div>`}
@@ -1998,7 +1998,7 @@ function vtBuild(box,p){
     ${ch?`<div class="vt-set"><div class="upday"><small>${esc(DAYS[vWd(ch.slice(0,10))].slice(0,3))}</small><b>${cd}</b><span>${esc(MON[cm-1])}</span></div>
       <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${Math.round(p.mins/60)} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
     :open?`<p class="vt-lead">One more class, about ${Math.round(p.mins/60)} hours, <b>online</b>. Pick <b>every</b> time from ${esc(niceDate(first))} to ${esc(niceDate(last))} that you can join. The time most of the class can make wins.</p>
-      <ol class="vt-how"><li style="--i:0"><span>1</span>Tap a day</li><li style="--i:1"><span>2</span>Slide to a start time</li><li style="--i:2"><span>3</span>Add it. Add as many as you like</li></ol>
+      <ol class="vt-how"><li style="--i:0"><span>1</span>Tap a day</li><li style="--i:1"><span>2</span>Slide to a start time (every half hour)</li><li style="--i:2"><span>3</span>Add it. Add as many as you like</li></ol>
       ${vPub()?`<div class="field vt-name"><label for="vtName">Your name</label><input id="vtName" maxlength="60" autocomplete="name" placeholder="First and last name" value="${esc(store.get('acm-vote-name')||'')}"><div class="hint">So your facilitator knows who can come. Classmates only see the numbers.</div></div>`:''}
       <div class="vt-days" id="vtDays" role="group" aria-label="Day">${p.days.map(d=>{const off=p.blocked[d],past=!off&&!ds.includes(d),w=DAYS[vWd(d)].slice(0,3);
         return `<button type="button" class="vd${off?' off':''}${past?' past':''}" data-d="${d}" aria-pressed="false"${off||past?' aria-disabled="true"':''} title="${esc(off?off+': no extra class this day':past?'This day has passed':niceDate(d))}"><small>${w}</small><b>${+d.slice(8)}</b><em>${off?'Blocked':past?'Passed':esc(MON[+d.slice(5,7)-1])}</em><span class="vd-n"></span></button>`}).join('')}</div>
@@ -2011,7 +2011,7 @@ function vtBuild(box,p){
     :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
     ${vPub()&&$('#stCard').hidden?'<p class="hint mt" style="text-align:center"><button type="button" class="linkbtn" id="vtSignIn">Using the student app? Sign in</button></p>':''}
     <div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
-      <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time. Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
+      <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time (every half hour). Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
       <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div>`;
   VT.seen={};
   const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;box.parentNode.classList.remove('vonly');si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
@@ -2188,9 +2188,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.4';
+const APP_VERSION='2026.12.08.5';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=32;
+const SERVER_LATEST=33;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else
