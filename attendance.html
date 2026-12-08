@@ -730,7 +730,12 @@ dialog.sheet .snav::before{content:"";display:block;width:44px;height:5px;border
 .sln{flex:none;font:700 1.3rem 'Outfit';color:var(--red);width:2.2em}.slt{min-width:0;flex:1}.slt b{display:block;font-family:'Outfit';color:var(--navy)}.slt small{display:block;color:var(--muted);font-size:.85rem}
 .sl svg{width:18px;height:18px;flex:none;color:var(--navy)}
 /* extra-session time vote: a highlighted card, day chips + a start-time slider, and a heatmap of everyone's picks */
-.wrap.vonly{grid-template-columns:minmax(0,1fr);max-width:880px;margin-inline:auto}
+.wrap.vonly{grid-template-columns:minmax(0,1fr)}
+/* desktops: the vote alone uses the full width, picking on the left and the class's chart on the right */
+@media (min-width:1100px){.wrap.vonly .vt-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,3vw,48px);align-items:start}
+  .wrap.vonly .vt-common{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:clamp(28px,3vw,48px);position:sticky;top:calc(var(--top) + 16px)}
+  .wrap.vonly .vm-cell{height:24px}}
+@media (min-width:700px) and (max-width:1099px){.wrap.vonly{max-width:880px;margin-inline:auto}}
 .card.vt{scroll-margin-top:calc(var(--top) + 16px);border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 12px 36px rgba(191,10,48,.10),var(--sh-1)}
 html[data-theme=dark] .card.vt{background:linear-gradient(180deg,#132040,#0f1930) padding-box,linear-gradient(120deg,#e0143f,#2f63c9 50%,#e0143f) border-box;box-shadow:0 12px 36px rgba(191,10,48,.18),var(--sh-1)}
 .card-h h2:has(.vt-ic){display:flex;align-items:center;gap:10px}
@@ -1995,6 +2000,7 @@ function vtBuild(box,p){
   const n=p.times.length,pos=i=>n>1?i/(n-1)*100:50;
   const ch=p.chosen,[cy,cm,cd]=ch?ch.slice(0,10).split('-').map(Number):[0,0,0];
   box.innerHTML=`<div class="card-h"><h2>${vCal}${esc(p.title)}</h2>${ch?'<span class="chip p">Time is set</span>':open?'<span class="chip x vt-live"><i></i>Vote now</span>':'<span class="chip g">Voting closed</span>'}</div>
+    <div class="vt-cols"><div class="vt-l">
     ${ch?`<div class="vt-set"><div class="upday"><small>${esc(DAYS[vWd(ch.slice(0,10))].slice(0,3))}</small><b>${cd}</b><span>${esc(MON[cm-1])}</span></div>
       <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${Math.round(p.mins/60)} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
     :open?`<p class="vt-lead">One more class, about ${Math.round(p.mins/60)} hours, <b>online</b>. Pick <b>every</b> time from ${esc(niceDate(first))} to ${esc(niceDate(last))} that you can join. The time most of the class can make wins.</p>
@@ -2010,9 +2016,9 @@ function vtBuild(box,p){
       <div class="vt-mh"><h4>Your times</h4><span class="vt-saved" id="vtSaved"></span></div><div class="vt-chips" id="vtChips"></div>`
     :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
     ${vPub()&&$('#stCard').hidden?'<p class="hint mt" style="text-align:center"><button type="button" class="linkbtn" id="vtSignIn">Using the student app? Sign in</button></p>':''}
-    <div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
+    </div><div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
       <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time (every half hour). Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
-      <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div>`;
+      <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div></div>`;
   VT.seen={};
   const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;box.parentNode.classList.remove('vonly');si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
   const nm=$('#vtName');if(nm)nm.onchange=()=>{const n=vName();if(!vNameOk(n))return;store.set('acm-vote-name',n);const P=vP();if(P&&(P.mine||[]).length)vtSave(P.mine.slice())};
@@ -2188,7 +2194,7 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.5';
+const APP_VERSION='2026.12.08.6';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
 const SERVER_LATEST=33;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
