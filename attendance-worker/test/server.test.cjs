@@ -501,6 +501,16 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
      r=await call({action:'pollSet',token:A,k:'cyber',chosen:'',closed:false});ok('undo the pick',r.ok&&!r.poll.chosen&&!r.poll.closed,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:[]});ok('empty set removes the vote',r.ok&&r.poll.voters===1&&!r.poll.mine.length,r);
      r=await call({action:'appVote',token:F,poll:p.id,slots:[]});
+     // without signing in: a name and the browser's own id
+     const V1='a1b2c3d4e5f6a7b8c9d0e1f2';
+     r=await call({action:'pollGet',vid:'bad'});ok('public: bad browser id refused',!r.ok,r);
+     r=await call({action:'pollGet',vid:V1});ok('public: anyone sees the vote',r.ok&&r.poll&&r.poll.id===p.id&&!r.poll.mine.length,r);
+     r=await call({action:'pollCast',vid:V1,poll:p.id,slots:[x1]});ok('public: name needed',!r.ok&&r.reason==='name',r);
+     r=await call({action:'pollCast',vid:V1,name:'Walk In',poll:p.id,slots:[x1,x2]});ok('public: vote saved',r.ok&&r.poll.mine.length===2&&r.poll.counts[x1]===1,r);
+     r=await call({action:'pollCast',vid:V1,name:'Walk In',poll:p.id,slots:['2026-12-12 18:00']});ok('public: blocked Saturday refused',!r.ok,r);
+     r=await call({action:'pollGet',vid:V1});ok('public: this browser sees its own times',r.poll.mine.length===2,r.poll);
+     r=await call({action:'data',token:A,k:'cyber'});ok('admin sees the public vote by name',r.poll.votes.some(v=>v.name==='Walk In'),r.poll.votes);
+     r=await call({action:'pollCast',vid:V1,name:'Walk In',poll:p.id,slots:[]});ok('public: vote removed',r.ok&&!r.poll.mine.length,r);
    }
    await call({action:'phoneKeySet',token:A,on:false}); }
  console.log(f ? '\n' + f + ' FAILED' : '\nALL PASS'); process.exit(f ? 1 : 0);

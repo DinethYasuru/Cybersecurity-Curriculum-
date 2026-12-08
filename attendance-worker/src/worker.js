@@ -333,6 +333,14 @@ async function serve(request, env, T) {
     }
     // the Firebase reader: "I set the flag, look now" (anyone may ask; it only makes the Worker read the slot)
     if (a === 'fbPoke') return json(await H('fbPoke'));
+    // the extra-session vote without signing in: a name and this browser's own random id
+    if (a === 'pollGet' || a === 'pollCast') {
+      T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60);
+      const vid = String(req.vid || '');
+      if (!/^[a-z0-9]{16,40}$/.test(vid)) return json(fail('input', 'Open this page in a normal browser tab and try again.'));
+      if (a === 'pollGet') return json(await H('pollFor', { pub: true, phone: 'dev:' + vid }));
+      return json(await H('pollVote', { pub: true, phone: 'dev:' + vid, name: req.name, poll: req.poll, slots: req.slots, ip }));
+    }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
       return json(await H(a, { deck: req.deck, join: req.join, end: req.end, pk: req.pk, code: req.code, ip }));
@@ -1430,19 +1438,21 @@ export class Corner extends DurableObject {
       chosen: p.chosen || '', closed: !!p.closed || !!p.chosen || now > this.pollEnd(p), counts, voters, mine: mine ? mine.slots : [], saved: mine ? mine.at : 0, now };
   }
   // the app: shown to students of the poll's class until a day after it ends (or after the picked session)
+  // the public page (q.pub): anyone with the link, one vote set per browser (phone = 'dev:' + its id)
   pollFor(q) {
     const p = this.poll(), ks = Array.isArray(q.ks) ? q.ks : [];
-    if (!ks.includes(p.k)) return { poll: null };
+    if (!q.pub && !ks.includes(p.k)) return { poll: null };
     const until = (p.chosen ? pollMs(p.chosen) + p.mins * 60000 : this.pollEnd(p)) + 86400000;
-    return { poll: Date.now() > until ? null : this.pollOut(p, cleanPh(q.phone)) };
+    return { ok: true, poll: Date.now() > until ? null : this.pollOut(p, q.pub ? String(q.phone) : cleanPh(q.phone)) };
   }
   pollVote(q) {
-    const p = this.poll(), phone = cleanPh(q.phone), now = Date.now();
-    const e = (Array.isArray(q.ens) ? q.ens : []).find(x => x && x.k === p.k);
+    const p = this.poll(), phone = q.pub ? String(q.phone) : cleanPh(q.phone), now = Date.now();
+    const e = q.pub ? { name: cleanNm(q.name) } : (Array.isArray(q.ens) ? q.ens : []).find(x => x && x.k === p.k);
+    if (q.pub && !/^[\p{L}\p{M} .'-]{2,60}$/u.test(e.name)) return fail('name', 'Type your name first (letters only).');
     if (!e || String(q.poll || '') !== p.id) return fail('input', 'This vote is not open for your class.');
     if (p.chosen) return fail('closed', 'The time is already picked. See it above.');
     if (p.closed || now > this.pollEnd(p)) return fail('closed', 'Voting has closed.');
-    if (this.over('pv:' + phone, 120, 3600)) return fail('slow', 'Too many changes. Wait a little and try again.');
+    if (this.over('pv:' + phone, 120, 3600) || (q.pub && this.over('pvip:' + String(q.ip || ''), 600, 3600))) return fail('slow', 'Too many changes. Wait a little and try again.');
     if (!Array.isArray(q.slots)) return fail('input', 'Pick a time first.');
     const was = this.one('SELECT slots FROM vote WHERE poll = ? AND phone = ?', p.id, phone);
     let old = []; try { old = was ? JSON.parse(was.slots) || [] : []; } catch (x) {}
