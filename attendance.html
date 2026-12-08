@@ -729,10 +729,11 @@ dialog.sheet .snav::before{content:"";display:block;width:44px;height:5px;border
 .sl:hover,.sl:focus-visible{border-color:var(--navy);box-shadow:var(--sh-2);outline:none}
 .sln{flex:none;font:700 1.3rem 'Outfit';color:var(--red);width:2.2em}.slt{min-width:0;flex:1}.slt b{display:block;font-family:'Outfit';color:var(--navy)}.slt small{display:block;color:var(--muted);font-size:.85rem}
 .sl svg{width:18px;height:18px;flex:none;color:var(--navy)}
-/* extra-session time vote: a highlighted card, day chips + a start-time slider, and a heatmap of everyone's picks */
+/* extra-session time vote: a highlighted card; students mark their free time on the chart, which shows everyone's free time */
 .wrap.vonly{grid-template-columns:minmax(0,1fr)}
 /* desktops: the vote alone uses the full width, picking on the left and the class's chart on the right */
-@media (min-width:1100px){.wrap.vonly .vt-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,3vw,48px);align-items:start}
+@media (min-width:1100px){.wrap.vonly .vt-cols{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);grid-template-areas:'l c' 's c';grid-template-rows:auto 1fr;column-gap:clamp(28px,3vw,48px);align-items:start}
+  .wrap.vonly .vt-l{grid-area:l}.wrap.vonly .vt-s{grid-area:s;border-top:0;padding-top:0}.wrap.vonly .vt-common{grid-area:c}.wrap.vonly .vt-how{grid-template-columns:minmax(0,1fr)}
   .wrap.vonly .vt-common{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:clamp(28px,3vw,48px);position:sticky;top:calc(var(--top) + 16px)}
   .wrap.vonly .vm-cell{height:24px}}
 @media (min-width:700px) and (max-width:1099px){.wrap.vonly{max-width:880px;margin-inline:auto}}
@@ -784,6 +785,10 @@ html[data-theme=dark] .vd[aria-pressed=true]{background:#0d48a8;border-color:#3a
 .vt-chip.past{border-color:var(--line-2);opacity:.6}
 .vt-none{font-size:.9rem;color:var(--muted);margin:0 0 var(--s4)}
 .vt-common{border-top:1px solid var(--line);padding-top:var(--s4)}
+.vt-s{border-top:1px solid var(--line);padding-top:var(--s4);margin-top:var(--s4)}.vt-s .vt-mh+.vt-chips,.vt-s .vt-mh+.vt-none{margin-top:8px}
+.vt-how.vt-how2{grid-template-columns:minmax(0,1fr)}.vt-how.vt-how2 li{flex-direction:row;text-align:left}
+.vm-cell.in{color:var(--red)}.vm-cell.in.hi{color:#fff}
+.vm-cell.ping{animation:vmping .9s var(--ease)}@keyframes vmping{30%{transform:scale(1.35);box-shadow:0 0 0 4px var(--red)}}
 .vt-common>.hint{margin-bottom:12px}
 .vmap{display:grid;grid-template-columns:40px repeat(var(--n),minmax(0,1fr));gap:3px;user-select:none}
 .vm-h{text-align:center;line-height:1.05;padding-bottom:4px;font-family:'Outfit'}.vm-h small{display:block;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.vm-h b{font-size:.92rem;color:var(--ink)}.vm-h.off b,.vm-h.off small{color:var(--faint)}
@@ -1936,7 +1941,7 @@ function appSlides(){
     <p class="hint mb">Look back at a session. Arrow keys or swipe to move, F for full screen.</p>
     <div class="slist">${list.map(x=>`<a class="sl" href="${esc(encodeURI(x.file))}" target="_blank" rel="noopener"><span class="sln">${esc(String(x.n).padStart(2,'0'))}</span><span class="slt"><b>${esc(x.title)}</b><small>${esc(x.desc||'')}</small></span>${ARROW}</a>`).join('')}</div>`;
 }
-/* the extra online session: students pick every 2-hour start time that suits them (day chips + a slider, never typed),
+/* the extra online session: students mark the times they are free on the chart (2 hours at least, never typed),
    and see where the class is as a heatmap with the top times. The class's lead picks the time in the Extra session tab. */
 const vMin=t=>+t.slice(0,2)*60+ +t.slice(3);
 const vHM=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -1952,36 +1957,47 @@ const vCal=`<span class="vt-ic">${IC('<rect x="3" y="4.5" width="18" height="16"
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('lite');
 function countUp(el,to,ms){if(!el)return;const from=+(el.dataset.v||0);el.dataset.v=to;if(from===to||RM()){el.textContent=to;return}
   const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/(ms||700)),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1&&el.dataset.v==to)requestAnimationFrame(f)};requestAnimationFrame(f)}
-function vMapHTML(p){const n=p.times.length;
+/* the chart is where students pick: each square is half an hour; a tap marks the 2 hours from there, a tap just below
+   their block makes it longer, a tap on their block removes it. Saved as every 2-hour start their free time allows. */
+const vStep=p=>p.times.length>1?vMin(p.times[1])-vMin(p.times[0]):30;
+const vLast=p=>vMin(p.times[p.times.length-1]);
+function vRows(p){const st=vStep(p),out=[];for(let m=vMin(p.times[0]);m<vLast(p)+p.mins;m+=st)out.push(vHM(m));return out}
+// a square to the 2-hour start it opens (late squares start the last session that still fits)
+const vSnap=(p,x)=>x.slice(0,11)+vHM(Math.min(vMin(x.slice(11)),vLast(p)));
+function vRanges(p,starts){const by={},out=[];
+  (starts||[]).forEach(x=>{(by[x.slice(0,10)]=by[x.slice(0,10)]||[]).push(vMin(x.slice(11)))});
+  Object.keys(by).sort().forEach(d=>{const a=by[d].sort((x,y)=>x-y);let s=a[0],e=a[0]+p.mins;
+    a.slice(1).forEach(m=>{if(m<=e)e=Math.max(e,m+p.mins);else{out.push([d,s,e]);s=m;e=m+p.mins}});out.push([d,s,e])});
+  return out}
+function vStarts(p,ranges){const st=vStep(p),out=[];ranges.forEach(([d,a,b])=>{for(let m=a;m+p.mins<=b&&m<=vLast(p);m+=st)out.push(d+' '+vHM(m))});return [...new Set(out)].sort()}
+function vFree(p){if(p.free)return p.free;const st=vStep(p),f={};
+  Object.entries(p.counts).forEach(([x,c])=>{const a=vMin(x.slice(11));for(let m=a;m<a+p.mins;m+=st){const k=x.slice(0,10)+' '+vHM(m);f[k]=Math.max(f[k]||0,c)}});return f}
+const vDur=m=>(m%60?(m/60).toFixed(1):m/60)+' h';
+function vMapHTML(p){const rows=vRows(p);
   return `<div class="vmap" style="--n:${p.days.length}"><span></span>${p.days.map((d,i)=>`<span class="vm-h${p.blocked[d]?' off':''}" style="grid-column:${i+2}"><small>${DAYS[vWd(d)].slice(0,2)}</small><b>${+d.slice(8)}</b></span>`).join('')}
-    ${p.times.map((t,ti)=>`<span class="vm-t${t.endsWith(':00')?'':' half'}" style="grid-row:${ti+2};grid-column:1">${t.endsWith(':00')?esc(v12(t).replace(':00','')):''}</span>`).join('')}
-    ${p.days.map((d,di)=>p.blocked[d]?`<span class="vm-x" style="grid-column:${di+2};grid-row:2 / span ${n}"><em>Rest day</em></span>`
-      :p.times.map((t,ti)=>`<button type="button" class="vm-cell" data-x="${d} ${t}" style="grid-column:${di+2};grid-row:${ti+2};--i:${di+ti}"><i></i></button>`).join('')).join('')}</div>
-    <div class="vm-key">Fewer<i style="--a:12%"></i><i style="--a:40%"></i><i style="--a:68%"></i><i style="--a:90%"></i>More students</div>`}
-// each square is half an hour: its number is how many classmates are in class then (every 2-hour pick covers 4 squares).
-// The 2-hour block being looked at, the student's own picks and the picked time are drawn as outlines over the squares.
-function vCover(p){const st=p.times.length>1?vMin(p.times[1])-vMin(p.times[0]):30,cov={};
-  Object.entries(p.counts).forEach(([x,c])=>{if(!c)return;const d=x.slice(0,10),a=vMin(x.slice(11));p.times.forEach(t=>{const m=vMin(t);if(m>=a&&m<a+p.mins)cov[d+' '+t]=(cov[d+' '+t]||0)+c})});
-  return {cov,rows:Math.max(1,Math.round(p.mins/st))}}
+    ${rows.map((t,ti)=>`<span class="vm-t" style="grid-row:${ti+2};grid-column:1">${t.endsWith(':00')?esc(v12(t).replace(':00','')):''}</span>`).join('')}
+    ${p.days.map((d,di)=>p.blocked[d]?`<span class="vm-x" style="grid-column:${di+2};grid-row:2 / span ${rows.length}"><em>Rest day</em></span>`
+      :rows.map((t,ti)=>`<button type="button" class="vm-cell" data-x="${d} ${t}" style="grid-column:${di+2};grid-row:${ti+2};--i:${di+ti}"><i></i></button>`).join('')).join('')}</div>
+    <div class="vm-key">Fewer<i style="--a:12%"></i><i style="--a:40%"></i><i style="--a:68%"></i><i style="--a:90%"></i>More students free</div>`}
 function vMapPaint(root,p,sel,ro){
-  const {cov,rows}=vCover(p),max=Math.max(1,...Object.values(cov)),top=vTop(p,3).map(x=>x[0]),mine=new Set(p.mine||[]),grid=root.querySelector('.vmap');
-  root.querySelectorAll('.vm-cell').forEach(c=>{const x=c.dataset.x,n=cov[x]||0,past=vPast(p,x),r=top.indexOf(x);
+  const free=vFree(p),max=Math.max(1,...Object.values(free)),top=vTop(p,3).map(x=>x[0]),rows=vRows(p),st=vStep(p),grid=root.querySelector('.vmap'),mineCells=new Set();
+  const myR=vRanges(p,p.mine);myR.forEach(([d,a,b])=>{for(let m=a;m<b;m+=st)mineCells.add(d+' '+vHM(m))});
+  root.querySelectorAll('.vm-cell').forEach(c=>{const x=c.dataset.x,n=free[x]||0,past=vPast(p,vSnap(p,x))&&!mineCells.has(x),r=top.indexOf(x);
     c.style.setProperty('--a',n?Math.round(14+76*n/max)+'%':'0%');c.querySelector('i').textContent=n||'';
-    c.classList.toggle('hi',n/max>.55);c.classList.toggle('past',past&&x!==p.chosen);
+    c.classList.toggle('hi',n/max>.55);c.classList.toggle('past',past);c.classList.toggle('in',mineCells.has(x));
     c.dataset.rank=r>=0&&!p.chosen?r+1:'';c.disabled=!!ro||past;
-    c.setAttribute('aria-label',v12(x.slice(11))+' on '+niceDate(x.slice(0,10))+': '+(n===1?'1 student':n+' students')+' in class then'+(mine.has(x)?', your 2 hours start here':''))});
-  // outlines: one per 2-hour block, from its start row down
+    c.setAttribute('aria-label',v12(x.slice(11))+' on '+niceDate(x.slice(0,10))+': '+(n===1?'1 student':n+' students')+' free'+(mineCells.has(x)?', you are free':''))});
   grid.querySelectorAll('.vm-blk').forEach(e=>e.remove());
-  const blk=(x,cls)=>{const di=p.days.indexOf(x.slice(0,10)),ti=p.times.indexOf(x.slice(11));if(di<0||ti<0||p.blocked[x.slice(0,10)])return;
-    const e=document.createElement('span');e.className='vm-blk '+cls;e.style.gridColumn=di+2;e.style.gridRow=(ti+2)+' / span '+Math.min(rows,p.times.length-ti);e.setAttribute('aria-hidden','true');grid.appendChild(e)};
-  mine.forEach(x=>{if(x!==sel&&x!==p.chosen)blk(x,'mine')});
-  if(p.chosen)blk(p.chosen,'chosen');
-  if(sel&&sel!==p.chosen)blk(sel,'sel');}
+  const blk=(d,a,b,cls)=>{const di=p.days.indexOf(d),ti=rows.indexOf(vHM(a));if(di<0||ti<0||p.blocked[d])return;
+    const e=document.createElement('span');e.className='vm-blk '+cls;e.style.gridColumn=di+2;e.style.gridRow=(ti+2)+' / span '+Math.max(1,Math.min(Math.round((b-a)/st),rows.length-ti));e.setAttribute('aria-hidden','true');grid.appendChild(e)};
+  myR.forEach(([d,a,b])=>blk(d,a,b,'mine'));
+  if(p.chosen){const a=vMin(p.chosen.slice(11));blk(p.chosen.slice(0,10),a,a+p.mins,'chosen')}
+  if(sel&&sel!==p.chosen){const a=vMin(sel.slice(11));blk(sel.slice(0,10),a,a+p.mins,'sel')}}
 function vTopHTML(p,n,names){const t=vTop(p,n),max=t.length?t[0][1]:1;
-  if(!t.length)return `<div class="vt-empty">No votes yet. ${names?'Students see the vote in their app.':'Be the first: pick a time above.'}</div>`;
-  return `<ol class="vt-top">${t.map(([x,c],i)=>`<li data-x="${x}" style="--i:${i}"><span class="vt-rk">${i+1}</span><div><b class="t">${esc(vNice(p,x))}</b><small>${esc(vSpan(p,x.slice(11)))}${x===p.chosen?' · the picked time':''}</small><div class="vt-bar"><i data-w="${Math.round(c/max*100)}"></i></div>${names&&names[x]?`<div class="vt-who">${names[x].map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}</div><span class="vt-n"><b data-v="0" data-to="${c}">0</b><small>${c===1?'vote':'votes'}</small></span></li>`).join('')}</ol>`}
+  if(!t.length)return `<div class="vt-empty">No votes yet. ${names?'Students see the vote in their app.':'Be the first: tap the chart.'}</div>`;
+  return `<ol class="vt-top">${t.map(([x,c],i)=>`<li data-x="${x}" style="--i:${i}"><span class="vt-rk">${i+1}</span><div><b class="t">${esc(vNice(p,x))}</b><small>${esc(vSpan(p,x.slice(11)))}${x===p.chosen?' · the picked time':''}</small><div class="vt-bar"><i data-w="${Math.round(c/max*100)}"></i></div>${names&&names[x]?`<div class="vt-who">${names[x].map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}</div><span class="vt-n"><b data-v="0" data-to="${c}">0</b><small>${c===1?'can come':'can come'}</small></span></li>`).join('')}</ol>`}
 function vTopRun(root){requestAnimationFrame(()=>requestAnimationFrame(()=>{root.querySelectorAll('.vt-bar i').forEach(b=>b.style.width=b.dataset.w+'%');root.querySelectorAll('.vt-n b').forEach(b=>countUp(b,+b.dataset.to,900))}))}
-let VT={sig:'',day:'',ti:-1,q:Promise.resolve(),seen:{}};
+let VT={sig:'',hover:'',q:Promise.resolve(),seen:{}};
 // no sign-in needed: without the app, a student votes with their name, and this browser's random id keeps their set
 let VPUB=null,VID=store.get('acm-vote-id');
 if(!/^[a-z0-9]{16,40}$/.test(VID||'')){VID=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('acm-vote-id',VID)}
@@ -1994,7 +2010,7 @@ async function votePublic(){
   if(appMe())return;
   const r=await stuApi({action:'pollGet',vid:VID},false);if(appMe())return;
   VPUB=r&&r.ok?r.poll:null;
-  if(VPUB&&location.hash==='#vote'){$('#stCard').hidden=true;$('#vtCard').parentNode.classList.add('vonly');$('#heroLead').textContent='Pick when you can join the extra online class. No sign-in needed: just your name.';document.querySelector('#studentView .hero h1').innerHTML='Vote for a <span>time</span>'}
+  if(VPUB&&location.hash==='#vote'){$('#stCard').hidden=true;$('#vtCard').parentNode.classList.add('vonly');$('#heroLead').textContent='Mark when you are free for the extra online class. No sign-in needed: just your name.';document.querySelector('#studentView .hero h1').innerHTML='Vote for a <span>time</span>'}
   appVote();
 }
 function appVote(){
@@ -2004,85 +2020,69 @@ function appVote(){
   box.hidden=false;
   const sig=[p.id,p.closed,p.chosen].join('|');if(VT.sig!==sig){VT.sig=sig;vtBuild(box,p)}
   vtPaint();
-  // from the sessions page's Vote button (attendance.html#vote): bring the card into view once
   if(location.hash==='#vote'&&!VT.went){VT.went=true;setTimeout(()=>box.scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'}),300)}
 }
-function vtDays(p){return p.days.filter(d=>!p.blocked[d]&&p.times.some(t=>!vPast(p,d+' '+t)))}
 function vtBuild(box,p){
-  const open=!p.closed,ds=vtDays(p),first=p.days[0],last=p.days[p.days.length-1];
-  if(!ds.includes(VT.day))VT.day=ds[0]||'';
-  if(VT.ti<0){const e=p.times.indexOf('18:00');VT.ti=e>=0?e:Math.floor(p.times.length/2)}
-  const n=p.times.length,pos=i=>n>1?i/(n-1)*100:50;
+  const open=!p.closed,first=p.days[0],last=p.days[p.days.length-1],h=Math.round(p.mins/60);
   const ch=p.chosen,[cy,cm,cd]=ch?ch.slice(0,10).split('-').map(Number):[0,0,0];
   box.innerHTML=`<div class="card-h"><h2>${vCal}${esc(p.title)}</h2>${ch?'<span class="chip p">Time is set</span>':open?'<span class="chip x vt-live"><i></i>Vote now</span>':'<span class="chip g">Voting closed</span>'}</div>
     <div class="vt-cols"><div class="vt-l">
     ${ch?`<div class="vt-set"><div class="upday"><small>${esc(DAYS[vWd(ch.slice(0,10))].slice(0,3))}</small><b>${cd}</b><span>${esc(MON[cm-1])}</span></div>
-      <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${Math.round(p.mins/60)} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
-    :open?`<p class="vt-lead">One more class, about ${Math.round(p.mins/60)} hours, <b>online</b>. Pick <b>every</b> time from ${esc(niceDate(first))} to ${esc(niceDate(last))} that you can join. The time most of the class can make wins.</p>
-      <ol class="vt-how"><li style="--i:0"><span>1</span>Tap a day</li><li style="--i:1"><span>2</span>Slide to a start time (every half hour)</li><li style="--i:2"><span>3</span>Add it. Add as many as you like</li></ol>
-      ${vPub()?`<div class="field vt-name"><label for="vtName">Your name</label><input id="vtName" maxlength="60" autocomplete="name" placeholder="First and last name" value="${esc(store.get('acm-vote-name')||'')}"><div class="hint">So your facilitator knows who can come. Classmates only see the numbers.</div></div>`:''}
-      <div class="vt-days" id="vtDays" role="group" aria-label="Day">${p.days.map(d=>{const off=p.blocked[d],past=!off&&!ds.includes(d),w=DAYS[vWd(d)].slice(0,3);
-        return `<button type="button" class="vd${off?' off':''}${past?' past':''}" data-d="${d}" aria-pressed="false"${off||past?' aria-disabled="true"':''} title="${esc(off?'Rest day: no extra class':past?'This day has passed':niceDate(d))}"><small>${w}</small><b>${+d.slice(8)}</b><em>${off?'Rest':past?'Passed':esc(MON[+d.slice(5,7)-1])}</em><span class="vd-n"></span></button>`}).join('')}</div>
-      <div class="vt-pick" id="vtPick"><div class="vt-read" aria-live="polite"><div class="vt-big"><b id="vtBig"></b><span id="vtWhen"></span></div><div class="vt-cnt"><b id="vtCnt" data-v="0">0</b><span id="vtCntL">picked this</span></div></div>
-        <div class="vt-sl"><div class="vt-spark" id="vtSpark" style="--n:${n}" aria-hidden="true">${p.times.map((t,i)=>`<i style="left:${pos(i)}%"><b></b></i>`).join('')}</div>
-        <input type="range" class="vt-range" id="vtRange" min="0" max="${n-1}" step="1" value="${VT.ti}" aria-label="Start time">
-        <div class="vt-ticks" aria-hidden="true">${p.times.map((t,i)=>vMin(t)%180===0||i===0||i===n-1?`<span${i===0||i===n-1||t==='12:00'?'':' class="mn"'} style="left:${pos(i)}%;transform:translateX(${i===0?'0':i===n-1?'-100%':'-50%'})">${esc(t==='12:00'?'Noon':v12(t))}</span>`:'').join('')}</div></div>
-        <button type="button" class="btn red wide big" id="vtAdd"></button></div>
-      <div class="vt-mh"><h4>Your times</h4><span class="vt-saved" id="vtSaved"></span></div><div class="vt-chips" id="vtChips"></div>`
+      <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${h} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
+    :open?`<p class="vt-lead">One more class, about ${h} hours, <b>online</b>. Mark <b>every</b> time you are free from ${esc(niceDate(first))} to ${esc(niceDate(last))}. The time most of the class can make wins.</p>
+      <ol class="vt-how vt-how2">${vPub()?'<li style="--i:0"><span>1</span>Type your name</li>':''}<li style="--i:1"><span>${vPub()?2:1}</span>Tap a square on the chart. It marks ${h} hours from there.</li><li style="--i:2"><span>${vPub()?3:2}</span>Free for longer? Tap the square just below your block. Tap your block to remove it.</li></ol>
+      ${vPub()?`<div class="field vt-name"><label for="vtName">Your name</label><input id="vtName" maxlength="60" autocomplete="name" placeholder="First and last name" value="${esc(store.get('acm-vote-name')||'')}"><div class="hint">So your facilitator knows who can come. Classmates only see the numbers.</div></div>`:''}`
     :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
-    ${vPub()&&$('#stCard').hidden?'<p class="hint mt" style="text-align:center"><button type="button" class="linkbtn" id="vtSignIn">Using the student app? Sign in</button></p>':''}
-    </div><div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
-      <p class="hint">Each square is half an hour, and each pick covers the whole ${Math.round(p.mins/60)} hours. The number shows how many classmates can be in class then, and darker squares mean more. The outlined block is the ${Math.round(p.mins/60)} hours you are looking at. The red numbers mark where the top 3 times start.${open?' Tap a square to start your '+Math.round(p.mins/60)+' hours there.':''}</p>
-      <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div></div>`;
+    </div>
+    <div class="vt-common"><div class="vt-mh"><h4>${open?'Mark when you are free':'When the class can make it'}</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
+      <p class="hint">Each square is half an hour. The number shows how many classmates are free then, and darker means more. ${open?'Your times have a red outline. ':''}The red badges mark where the best ${h}-hour times start.</p>
+      <div id="vtMap">${vMapHTML(p)}</div></div>
+    <div class="vt-s">${open?'<div class="vt-mh"><h4>Your times</h4><span class="vt-saved" id="vtSaved"></span></div><div class="vt-chips" id="vtChips"></div>':''}
+      <div class="vt-mh"><h4>Best times so far</h4></div><div id="vtTop"></div>
+      ${vPub()&&$('#stCard').hidden?'<p class="hint mt" style="text-align:center"><button type="button" class="linkbtn" id="vtSignIn">Using the student app? Sign in</button></p>':''}</div></div>`;
   VT.seen={};
-  const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;box.parentNode.classList.remove('vonly');si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
+  const si=$('#vtSignIn');if(si)si.onclick=()=>{$('#stCard').hidden=false;box.parentNode.classList.remove('vonly');si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})};
   const nm=$('#vtName');if(nm)nm.onchange=()=>{const n=vName();if(!vNameOk(n))return;store.set('acm-vote-name',n);const P=vP();if(P&&(P.mine||[]).length)vtSave(P.mine.slice())};
+  const map=$('#vtMap');
   if(open){
-    $('#vtDays').onclick=e=>{const b=e.target.closest('.vd');if(!b||b.getAttribute('aria-disabled'))return;VT.day=b.dataset.d;vtPaint(true)};
-    $('#vtRange').oninput=e=>{VT.ti=+e.target.value;vtPaint(true)};
-    $('#vtAdd').onclick=()=>{const x=VT.day+' '+p.times[VT.ti],P=vP(),m=P.mine||[];
-      if(m.includes(x))return vtSave(m.filter(y=>y!==x));
-      if(vPub()&&!vNameOk(vName())){toast('Type your name first.',true);const n=$('#vtName');n.focus();n.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'});return}
-      if(!vOk(P,x))return toast('That time has passed. Pick a later one.',true);
-      if(m.length>=P.max)return toast('You can pick up to '+P.max+' times. Remove one first.',true);
-      if(navigator.vibrate)navigator.vibrate(15);vtSave(m.concat(x))};
-    $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)vtSave((vP().mine||[]).filter(y=>y!==b.dataset.rm))};
+    map.onclick=e=>{const c=e.target.closest('.vm-cell');if(c&&!c.disabled)vtTap(c.dataset.x)};
+    // a mouse shows the 2 hours a click would mark
+    map.onmouseover=e=>{const c=e.target.closest('.vm-cell');const x=c&&!c.disabled&&!c.classList.contains('in')?vSnap(vP(),c.dataset.x):'';if(x!==VT.hover){VT.hover=x;vMapPaint(map,vP(),x,false)}};
+    map.onmouseleave=()=>{if(VT.hover){VT.hover='';vMapPaint(map,vP(),'',false)}};
+    $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const P=vP(),[d,a,bb]=b.dataset.rm.split('|');vtSave(vStarts(P,vRanges(P,P.mine).filter(r=>!(r[0]===d&&r[1]===+a&&r[2]===+bb))))};
   }
-  const pick=x=>{if(!open)return;const P=vP(),ti=P.times.indexOf(x.slice(11));if(!vOk(P,x)||ti<0)return;VT.day=x.slice(0,10);VT.ti=ti;vtPaint(true);
-    const pk=$('#vtPick');pk.classList.remove('flash');void pk.offsetWidth;pk.classList.add('flash');if(pk.getBoundingClientRect().top<70)pk.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})};
-  $('#vtMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c&&!c.disabled)pick(c.dataset.x)};
-  $('#vtTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(li)pick(li.dataset.x)};
+  $('#vtTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(!li)return;const c=map.querySelector(`.vm-cell[data-x="${li.dataset.x}"]`);if(c){c.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});c.classList.remove('ping');void c.offsetWidth;c.classList.add('ping')}};
 }
-function vtPaint(moved){
+// a tap: inside their own block removes that block; anywhere else marks the 2 hours from there (joined to a block next to it)
+function vtTap(x){
+  const P=vP(),mine=P.mine||[],st=vStep(P),R=vRanges(P,mine),d=x.slice(0,10),m=vMin(x.slice(11));
+  const hit=R.find(r=>r[0]===d&&m>=r[1]&&m<r[2]);
+  if(hit){VT.hover='';return vtSave(vStarts(P,R.filter(r=>r!==hit)))}
+  if(vPub()&&!vNameOk(vName())){toast('Type your name first.',true);const n=$('#vtName');n.focus();n.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'});return}
+  const s=vSnap(P,x);if(!vOk(P,s))return toast('That time has passed. Pick a later one.',true);
+  const a=vMin(s.slice(11)),next=vStarts(P,vRanges(P,mine.concat(vStarts(P,[[d,a,a+P.mins]]))));
+  // a block that started earlier today keeps its passed starts; new passed ones can't be added
+  const keep=next.filter(y=>!vPast(P,y)||mine.includes(y));
+  if(keep.length>P.max)return toast('That is a lot of time. Remove a block first.',true);
+  if(navigator.vibrate)navigator.vibrate(15);VT.hover='';vtSave(keep);
+}
+function vtPaint(){
   const p=vP(),box=$('#vtCard');if(!p||box.hidden)return;
-  const open=!p.closed,mine=p.mine||[];
-  if(open&&$('#vtRange')){
-    const t=p.times[VT.ti],x=VT.day+' '+t,n=p.counts[x]||0,has=mine.includes(x),ok=VT.day&&vOk(p,x);
-    box.querySelectorAll('.vd').forEach(b=>{const d=b.dataset.d,c=Object.keys(p.counts).filter(k=>k.startsWith(d)).reduce((s,k)=>s+p.counts[k],0),bn=b.querySelector('.vd-n');
-      b.setAttribute('aria-pressed',String(d===VT.day));bn.textContent=c||'';bn.classList.toggle('on',!!c&&!b.classList.contains('off'));
-      if(d===VT.day&&moved)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM()?'auto':'smooth'})});
-    const big=$('#vtBig'),txt=VT.day?v12(t):'No days left';if(big.textContent!==txt){big.textContent=txt;if(moved&&!RM()){big.classList.remove('bump');void big.offsetWidth;big.classList.add('bump')}}
-    $('#vtWhen').textContent=VT.day?niceDate(VT.day)+' · '+vSpan(p,t):'';
-    countUp($('#vtCnt'),n,400);$('#vtCntL').textContent=(n===1?'student':'students')+(has?' (with you)':' picked this');
-    const r=$('#vtRange');r.value=VT.ti;r.style.setProperty('--p',(p.times.length>1?VT.ti/(p.times.length-1)*100:0)+'%');r.setAttribute('aria-valuetext',v12(t)+', '+n+' picked');
-    const dmax=Math.max(1,...p.times.map(tt=>p.counts[VT.day+' '+tt]||0));
-    $('#vtSpark').querySelectorAll('i').forEach((el,i)=>{const y=VT.day+' '+p.times[i],c=p.counts[y]||0;el.querySelector('b').style.setProperty('--h',(c?18+82*c/dmax:6)+'%');
-      el.classList.toggle('on',i===VT.ti);el.classList.toggle('mine',mine.includes(y));el.classList.toggle('past',vPast(p,y))});
-    const add=$('#vtAdd');add.disabled=!ok&&!has;add.classList.toggle('ghost',has);add.classList.toggle('red',!has);
-    add.innerHTML=has?'✓ Added. Tap to remove':!VT.day?'No times left':ok?'Add '+esc(niceDate(VT.day))+', '+esc(v12(t)):'That time has passed';
-    const chips=mine.slice().sort();
-    $('#vtChips').innerHTML=chips.length?chips.map(y=>`<span class="vt-chip${vPast(p,y)?' past':''}">${esc(vNice(p,y))}<small>${p.counts[y]||1} in</small><button type="button" data-rm="${y}" aria-label="Remove ${esc(vNice(p,y))}">×</button></span>`).join('')
-      :'<p class="vt-none">You have not picked a time yet.</p>';
-  }
+  const open=!p.closed;
+  if(open&&$('#vtChips')){const R=vRanges(p,p.mine);
+    $('#vtChips').innerHTML=R.length?R.map(([d,a,b])=>`<span class="vt-chip">${esc(niceDate(d))}, ${esc(v12(vHM(a)))} to ${esc(v12(vHM(b)))}<small>${vDur(b-a)}</small><button type="button" data-rm="${d}|${a}|${b}" aria-label="Remove ${esc(niceDate(d))}, ${esc(v12(vHM(a)))} to ${esc(v12(vHM(b)))}">×</button></span>`).join('')
+      :'<p class="vt-none">Nothing marked yet. Tap the chart.</p>'}
   countUp($('#vtVoters'),p.voters||0,800);
-  vMapPaint($('#vtMap'),p,open?VT.day+' '+p.times[VT.ti]:p.chosen,!open);
+  vMapPaint($('#vtMap'),p,open?VT.hover:p.chosen,!open);
   const top=vTop(p,3),sig=JSON.stringify(top);if(VT.seen.top!==sig){VT.seen.top=sig;$('#vtTop').innerHTML=vTopHTML(p,3);vTopRun($('#vtTop'))}
 }
 function vtSave(next){
-  const P=vP(),prev=(P.mine||[]).slice(),pub=vPub(),name=vName();if(!P.mine)P.mine=[];
+  const P=vP(),prev=(P.mine||[]).slice(),pub=vPub(),name=vName(),st=vStep(P);if(!P.mine)P.mine=[];
   if(pub&&vNameOk(name))store.set('acm-vote-name',name);
   // shown at once; the server's answer then replaces the counts
   prev.filter(x=>!next.includes(x)).forEach(x=>{P.counts[x]=Math.max(0,(P.counts[x]||1)-1)});next.filter(x=>!prev.includes(x)).forEach(x=>{P.counts[x]=(P.counts[x]||0)+1});
+  if(P.free){const cells=s=>{const c=new Set();vRanges(P,s).forEach(([d,a,b])=>{for(let m=a;m<b;m+=st)c.add(d+' '+vHM(m))});return c},o=cells(prev),n=cells(next);
+    o.forEach(c=>{if(!n.has(c))P.free[c]=Math.max(0,(P.free[c]||1)-1)});n.forEach(c=>{if(!o.has(c))P.free[c]=(P.free[c]||0)+1})}
   if(!prev.length&&next.length)P.voters++;if(prev.length&&!next.length)P.voters=Math.max(0,P.voters-1);
   P.mine=next.slice();vtPaint();
   const sv=$('#vtSaved');if(sv){sv.className='vt-saved';sv.textContent='Saving…'}
@@ -2117,7 +2117,7 @@ function paneVote(box){
     $('#vaSel').innerHTML=`<div class="vt-sel"><b>${esc(vNice(p,x))}</b> <span class="hint">${esc(vSpan(p,x.slice(11)))}</span><p class="mt">${n.length?n.length+' can make it:':'Nobody picked this time.'}</p>${n.length?`<div class="vt-who">${n.map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}
       ${can&&!ch?`<button class="btn red mt" id="vaPick">Pick this as the class time</button>`:''}</div>`;
     const b=$('#vaPick');if(b)b.onclick=async()=>{if(!await ask({title:'Pick '+vNice(p,x)+'?',text:'Voting closes and students see this time in their app.',ok:'Pick this time'}))return;vaSet({chosen:x})}};
-  $('#vaMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c)show(c.dataset.x)};
+  $('#vaMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c)show(vSnap(p,c.dataset.x))};
   $('#vaTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(li)show(li.dataset.x)};
   if(VTA.sel&&!ch)show(VTA.sel);
   const cl=$('#vaClose');if(cl)cl.onclick=()=>vaSet({closed:!p.closedByHand});
@@ -2209,9 +2209,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.7';
+const APP_VERSION='2026.12.08.8';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=33;
+const SERVER_LATEST=34;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else

@@ -687,7 +687,7 @@ const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'ac
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
-  first: '06:00', last: '21:00', step: 30, max: 12, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
+  first: '06:00', last: '21:00', step: 30, max: 400, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
 const pollMs = x => Date.parse(String(x).replace(' ', 'T') + ':00+05:30');
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function pollDays(p) { const out = []; for (let t = Date.parse(p.from + 'T00:00:00Z'), e = Date.parse(p.to + 'T00:00:00Z'); t <= e && out.length < 62; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
@@ -1427,15 +1427,18 @@ export class Corner extends DurableObject {
   poll() { let p = {}; try { p = JSON.parse(this.prop('poll') || '{}'); } catch (e) {} return Object.assign({}, POLL_DEFAULT, p); }
   pollEnd(p) { return pollMs(p.to + ' ' + p.last); }
   pollOut(p, phone) {
-    const counts = {}, now = Date.now(); let voters = 0, mine = null;
+    // counts: students who can do the whole session starting then; free: students free in each half hour (each counted once)
+    const counts = {}, free = {}, now = Date.now(), st = Math.max(15, p.step); let voters = 0, mine = null;
     for (const r of this.all('SELECT phone, slots, at FROM vote WHERE poll = ?', p.id)) {
       let s = []; try { s = JSON.parse(r.slots) || []; } catch (e) {}
       if (s.length) voters++;
-      s.forEach(x => { counts[x] = (counts[x] || 0) + 1; });
+      const cells = new Set();
+      s.forEach(x => { counts[x] = (counts[x] || 0) + 1; const a = +x.slice(11, 13) * 60 + +x.slice(14, 16); for (let m = a; m < a + p.mins; m += st) cells.add(x.slice(0, 10) + ' ' + hm(m)); });
+      cells.forEach(c => { free[c] = (free[c] || 0) + 1; });
       if (phone && r.phone === phone) mine = { slots: s, at: r.at };
     }
     return { id: p.id, k: p.k, title: p.title, mins: p.mins, days: pollDays(p), times: pollTimes(p), blocked: p.blocked || {}, max: p.max,
-      chosen: p.chosen || '', closed: !!p.closed || !!p.chosen || now > this.pollEnd(p), counts, voters, mine: mine ? mine.slots : [], saved: mine ? mine.at : 0, now };
+      chosen: p.chosen || '', closed: !!p.closed || !!p.chosen || now > this.pollEnd(p), counts, free, voters, mine: mine ? mine.slots : [], saved: mine ? mine.at : 0, now };
   }
   // the app: shown to students of the poll's class until a day after it ends (or after the picked session)
   // the public page (q.pub): anyone with the link, one vote set per browser (phone = 'dev:' + its id)

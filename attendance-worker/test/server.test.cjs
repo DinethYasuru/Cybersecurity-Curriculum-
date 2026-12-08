@@ -489,6 +489,7 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
      const x1=fut[fut.length-1],x2=fut[fut.length-2];
      r=await call({action:'appVote',token:S,poll:p.id,slots:[x1,x2]});ok('vote saved',r.ok&&r.poll.mine.length===2&&r.poll.counts[x1]===1&&r.poll.voters===1,r);
      r=await call({action:'appVote',token:F,poll:p.id,slots:[x1]});ok('second student: counts add up',r.ok&&r.poll.counts[x1]===2&&r.poll.voters===2,r);
+     {const d=x1.slice(0,10),f=r.poll.free||{};ok('free time counts each student once',f[d+' 21:00']===2&&f[d+' 20:30']===1&&f[d+' 22:30']===2&&!f[d+' 23:00'],f);}
      r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-12 18:00']});ok('blocked Saturday refused',!r.ok,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-20 18:00']});ok('outside the days refused',!r.ok,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:[x1.slice(0,11)+'18:15']});ok('off-step time refused',!r.ok,r);
