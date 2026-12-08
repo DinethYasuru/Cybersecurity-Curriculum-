@@ -730,6 +730,7 @@ dialog.sheet .snav::before{content:"";display:block;width:44px;height:5px;border
 .sln{flex:none;font:700 1.3rem 'Outfit';color:var(--red);width:2.2em}.slt{min-width:0;flex:1}.slt b{display:block;font-family:'Outfit';color:var(--navy)}.slt small{display:block;color:var(--muted);font-size:.85rem}
 .sl svg{width:18px;height:18px;flex:none;color:var(--navy)}
 /* extra-session time vote: a highlighted card, day chips + a start-time slider, and a heatmap of everyone's picks */
+.wrap.vonly{grid-template-columns:minmax(0,1fr);max-width:880px;margin-inline:auto}
 .card.vt{scroll-margin-top:calc(var(--top) + 16px);border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 12px 36px rgba(191,10,48,.10),var(--sh-1)}
 html[data-theme=dark] .card.vt{background:linear-gradient(180deg,#132040,#0f1930) padding-box,linear-gradient(120deg,#e0143f,#2f63c9 50%,#e0143f) border-box;box-shadow:0 12px 36px rgba(191,10,48,.18),var(--sh-1)}
 .card-h h2:has(.vt-ic){display:flex;align-items:center;gap:10px}
@@ -758,7 +759,7 @@ html[data-theme=dark] .vd[aria-pressed=true]{background:#0d48a8;border-color:#3a
 .vt-cnt{flex:none;text-align:right;line-height:1.1}.vt-cnt b{display:block;font:700 1.9rem 'Outfit';color:var(--red)}.vt-cnt span{font-size:.78rem;color:var(--muted)}
 .vt-sl{position:relative;--th:28px}
 .vt-spark{position:relative;height:38px;margin:0 calc(var(--th)/2)}
-.vt-spark i{position:absolute;bottom:0;width:calc(100%/var(--n) - 3px);min-width:3px;height:100%;transform:translateX(-50%);display:flex;align-items:flex-end}
+.vt-spark i{position:absolute;bottom:0;width:min(calc(100%/var(--n) - 3px),22px);min-width:3px;height:100%;transform:translateX(-50%);display:flex;align-items:flex-end}
 .vt-spark i b{display:block;width:100%;height:var(--h,0%);min-height:3px;border-radius:4px 4px 1px 1px;background:color-mix(in srgb,var(--navy) 35%,transparent);transition:height .55s var(--ease),background .25s}
 .vt-spark i.on b{background:var(--red)}.vt-spark i.mine b{background:color-mix(in srgb,var(--red) 45%,transparent)}.vt-spark i.past b{opacity:.3}
 .vt-sl input.vt-range,html[data-theme=dark] .vt-sl input.vt-range{-webkit-appearance:none;appearance:none;width:100%;height:var(--th);min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;margin:4px 0 0;cursor:pointer;touch-action:pan-y}
@@ -1973,7 +1974,7 @@ async function votePublic(){
   if(appMe())return;
   const r=await stuApi({action:'pollGet',vid:VID},false);if(appMe())return;
   VPUB=r&&r.ok?r.poll:null;
-  if(VPUB&&location.hash==='#vote'){$('#stCard').hidden=true;$('#heroLead').textContent='Pick when you can join the extra online class. No sign-in needed: just your name.';document.querySelector('#studentView .hero h1').innerHTML='Vote for a <span>time</span>'}
+  if(VPUB&&location.hash==='#vote'){$('#stCard').hidden=true;$('#vtCard').parentNode.classList.add('vonly');$('#heroLead').textContent='Pick when you can join the extra online class. No sign-in needed: just your name.';document.querySelector('#studentView .hero h1').innerHTML='Vote for a <span>time</span>'}
   appVote();
 }
 function appVote(){
@@ -2013,7 +2014,7 @@ function vtBuild(box,p){
       <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time. Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
       <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div>`;
   VT.seen={};
-  const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
+  const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;box.parentNode.classList.remove('vonly');si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
   const nm=$('#vtName');if(nm)nm.onchange=()=>{const n=vName();if(!vNameOk(n))return;store.set('acm-vote-name',n);const P=vP();if(P&&(P.mine||[]).length)vtSave(P.mine.slice())};
   if(open){
     $('#vtDays').onclick=e=>{const b=e.target.closest('.vd');if(!b||b.getAttribute('aria-disabled'))return;VT.day=b.dataset.d;vtPaint(true)};
@@ -2187,7 +2188,7 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.3';
+const APP_VERSION='2026.12.08.4';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
 const SERVER_LATEST=32;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
