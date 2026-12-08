@@ -730,7 +730,7 @@ dialog.sheet .snav::before{content:"";display:block;width:44px;height:5px;border
 .sln{flex:none;font:700 1.3rem 'Outfit';color:var(--red);width:2.2em}.slt{min-width:0;flex:1}.slt b{display:block;font-family:'Outfit';color:var(--navy)}.slt small{display:block;color:var(--muted);font-size:.85rem}
 .sl svg{width:18px;height:18px;flex:none;color:var(--navy)}
 /* extra-session time vote: a highlighted card, day chips + a start-time slider, and a heatmap of everyone's picks */
-.card.vt{border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 12px 36px rgba(191,10,48,.10),var(--sh-1)}
+.card.vt{scroll-margin-top:calc(var(--top) + 16px);border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 12px 36px rgba(191,10,48,.10),var(--sh-1)}
 html[data-theme=dark] .card.vt{background:linear-gradient(180deg,#132040,#0f1930) padding-box,linear-gradient(120deg,#e0143f,#2f63c9 50%,#e0143f) border-box;box-shadow:0 12px 36px rgba(191,10,48,.18),var(--sh-1)}
 .card-h h2:has(.vt-ic){display:flex;align-items:center;gap:10px}
 .vt-ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--red);color:#fff}.vt-ic svg{width:20px;height:20px}
@@ -1968,6 +1968,8 @@ function appVote(){
   box.hidden=false;
   const sig=[p.id,p.closed,p.chosen].join('|');if(VT.sig!==sig){VT.sig=sig;vtBuild(box,p)}
   vtPaint();
+  // from the sessions page's Vote button (attendance.html#vote): bring the card into view once
+  if(location.hash==='#vote'&&!VT.went){VT.went=true;setTimeout(()=>box.scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'}),300)}
 }
 function vtDays(p){return p.days.filter(d=>!p.blocked[d]&&p.times.some(t=>!vPast(p,d+' '+t)))}
 function vtBuild(box,p){
@@ -2164,7 +2166,7 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.1';
+const APP_VERSION='2026.12.08.2';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
 const SERVER_LATEST=31;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
