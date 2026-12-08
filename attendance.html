@@ -729,6 +729,90 @@ dialog.sheet .snav::before{content:"";display:block;width:44px;height:5px;border
 .sl:hover,.sl:focus-visible{border-color:var(--navy);box-shadow:var(--sh-2);outline:none}
 .sln{flex:none;font:700 1.3rem 'Outfit';color:var(--red);width:2.2em}.slt{min-width:0;flex:1}.slt b{display:block;font-family:'Outfit';color:var(--navy)}.slt small{display:block;color:var(--muted);font-size:.85rem}
 .sl svg{width:18px;height:18px;flex:none;color:var(--navy)}
+/* extra-session time vote: a highlighted card, day chips + a start-time slider, and a heatmap of everyone's picks */
+.card.vt{border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 12px 36px rgba(191,10,48,.10),var(--sh-1)}
+html[data-theme=dark] .card.vt{background:linear-gradient(180deg,#132040,#0f1930) padding-box,linear-gradient(120deg,#e0143f,#2f63c9 50%,#e0143f) border-box;box-shadow:0 12px 36px rgba(191,10,48,.18),var(--sh-1)}
+.card-h h2:has(.vt-ic){display:flex;align-items:center;gap:10px}
+.vt-ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--red);color:#fff}.vt-ic svg{width:20px;height:20px}
+.chip.vt-live{gap:7px}.chip.vt-live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:lvdot 1.4s ease-in-out infinite}
+.vt-lead{margin:0 0 var(--s4);color:var(--ink-2)}.vt-lead b{color:var(--ink)}
+.vt-how{list-style:none;padding:0;margin:0 0 var(--s4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vt-how li{display:flex;gap:8px;align-items:center;font-size:.86rem;line-height:1.25;color:var(--ink-2);padding:8px 10px;border-radius:12px;background:var(--canvas);border:1px solid var(--line);animation:up .5s var(--ease) both;animation-delay:calc(var(--i)*90ms)}
+.vt-how li span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 .82rem 'Outfit';background:var(--navy);color:#fff}
+html[data-theme=dark] .vt-how li{background:rgba(255,255,255,.04)}html[data-theme=dark] .vt-how li span{background:#0d48a8}
+.vt-days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px var(--s2);scroll-snap-type:x proximity;scrollbar-width:thin}
+.vd{position:relative;flex:none;width:58px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 8px;border-radius:14px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);cursor:pointer;font-family:'Outfit';transition:background .25s,color .25s,border-color .25s,transform .2s var(--ease),box-shadow .25s}
+.vd small{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}.vd b{font-size:1.35rem;line-height:1.05}.vd em{font-style:normal;font-size:.68rem;color:var(--muted)}
+.vd:hover{border-color:var(--navy);transform:translateY(-2px)}
+.vd[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 8px 20px rgba(0,40,104,.28);transform:translateY(-2px)}.vd[aria-pressed=true] small,.vd[aria-pressed=true] em{color:rgba(255,255,255,.85)}
+html[data-theme=dark] .vd[aria-pressed=true]{background:#0d48a8;border-color:#3a6fd8}
+.vd .vd-n{position:absolute;top:-7px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font:700 .7rem/20px 'Outfit';text-align:center;box-shadow:0 0 0 2px var(--card);transform:scale(0);transition:transform .35s var(--ease)}.vd .vd-n.on{transform:scale(1)}
+.vd.off{cursor:not-allowed;background:repeating-linear-gradient(135deg,var(--red-50) 0 6px,transparent 6px 12px);border-style:dashed;border-color:color-mix(in srgb,var(--red) 45%,transparent)}.vd.off b{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--red)}.vd.off em{color:var(--red);font-weight:600}.vd.off:hover{transform:none}
+.vd.past{opacity:.4;cursor:not-allowed}.vd.past:hover{transform:none;border-color:var(--line-2)}
+.vt-pick{padding:16px;border-radius:var(--r);background:var(--navy-50);margin-bottom:var(--s4);transition:box-shadow .3s}
+.vt-pick.flash{animation:vtflash .7s var(--ease)}
+@keyframes vtflash{30%{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 55%,transparent)}}
+.vt-read{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+.vt-big{min-width:0}.vt-big b{display:block;font:700 clamp(1.9rem,7vw,2.4rem)/1 'Outfit';color:var(--navy);letter-spacing:-.01em}.vt-big span{display:block;margin-top:4px;font-size:.9rem;color:var(--ink-2)}
+.vt-big b.bump{animation:vtbump .35s var(--ease)}@keyframes vtbump{40%{transform:translateY(-3px) scale(1.04)}}
+.vt-cnt{flex:none;text-align:right;line-height:1.1}.vt-cnt b{display:block;font:700 1.9rem 'Outfit';color:var(--red)}.vt-cnt span{font-size:.78rem;color:var(--muted)}
+.vt-sl{position:relative;--th:28px}
+.vt-spark{position:relative;height:38px;margin:0 calc(var(--th)/2)}
+.vt-spark i{position:absolute;bottom:0;width:calc(100%/var(--n) - 3px);min-width:3px;height:100%;transform:translateX(-50%);display:flex;align-items:flex-end}
+.vt-spark i b{display:block;width:100%;height:var(--h,0%);min-height:3px;border-radius:4px 4px 1px 1px;background:color-mix(in srgb,var(--navy) 35%,transparent);transition:height .55s var(--ease),background .25s}
+.vt-spark i.on b{background:var(--red)}.vt-spark i.mine b{background:color-mix(in srgb,var(--red) 45%,transparent)}.vt-spark i.past b{opacity:.3}
+.vt-sl input.vt-range,html[data-theme=dark] .vt-sl input.vt-range{-webkit-appearance:none;appearance:none;width:100%;height:var(--th);min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;margin:4px 0 0;cursor:pointer;touch-action:pan-y}
+.vt-range::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--navy) var(--p,0%),var(--line-2) var(--p,0%))}
+.vt-range::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--navy) var(--p,0%),var(--line-2) var(--p,0%))}
+.vt-range::-webkit-slider-thumb{-webkit-appearance:none;width:var(--th);height:var(--th);margin-top:calc(4px - var(--th)/2);border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 4px 12px rgba(191,10,48,.35);transition:transform .15s}
+.vt-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 4px 12px rgba(191,10,48,.35)}
+.vt-range:active::-webkit-slider-thumb{transform:scale(1.15)}
+.vt-sl input.vt-range:focus{box-shadow:none;background:transparent}.vt-range:focus-visible::-webkit-slider-thumb{box-shadow:var(--ring)}
+.vt-ticks{position:relative;height:18px;margin:2px calc(var(--th)/2) 12px;font-size:.72rem;color:var(--muted)}.vt-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.vt-mh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.vt-mh h4{font:600 1.02rem 'Outfit';color:var(--ink)}
+.vt-saved{font-size:.82rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px}.vt-saved.ok{color:#1c7a45}html[data-theme=dark] .vt-saved.ok{color:#6fd39b}
+.vt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4)}
+.vt-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--red);color:var(--ink);font:600 .86rem 'Outfit';animation:pop .4s var(--ease) both}
+.vt-chip small{font:500 .78rem 'DM Sans';color:var(--muted)}
+.vt-chip button{width:24px;height:24px;border-radius:50%;border:0;background:var(--red-50);color:var(--red);cursor:pointer;display:grid;place-items:center;font-size:1rem;line-height:1}
+.vt-chip.past{border-color:var(--line-2);opacity:.6}
+.vt-none{font-size:.9rem;color:var(--muted);margin:0 0 var(--s4)}
+.vt-common{border-top:1px solid var(--line);padding-top:var(--s4)}
+.vt-common>.hint{margin-bottom:12px}
+.vmap{display:grid;grid-template-columns:40px repeat(var(--n),minmax(0,1fr));gap:3px;user-select:none}
+.vm-h{text-align:center;line-height:1.05;padding-bottom:4px;font-family:'Outfit'}.vm-h small{display:block;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.vm-h b{font-size:.92rem;color:var(--ink)}.vm-h.off b,.vm-h.off small{color:var(--red)}
+.vm-t{font-size:.66rem;color:var(--muted);text-align:right;padding-right:4px;align-self:center;white-space:nowrap}
+.vm-cell{position:relative;height:26px;min-width:0;padding:0;border:0;border-radius:6px;cursor:pointer;font:700 .72rem 'Outfit';color:var(--navy);background:color-mix(in srgb,var(--navy) var(--a,0%),var(--canvas));transition:background .6s var(--ease),color .3s,transform .2s var(--ease),box-shadow .2s;animation:vmin .45s var(--ease) both;animation-delay:calc(var(--i)*16ms)}
+.vm-cell i{font-style:normal}
+@keyframes vmin{from{opacity:0;transform:scale(.6)}}
+html[data-theme=dark] .vm-cell{background:color-mix(in srgb,#7fa2f0 var(--a,0%),rgba(255,255,255,.04))}
+.vm-cell.hi{color:#fff}html[data-theme=dark] .vm-cell.hi{color:#07112a}
+.vm-cell:hover:not(:disabled){transform:scale(1.1);z-index:2;box-shadow:var(--sh-2)}
+.vm-cell.mine{box-shadow:inset 0 0 0 2px var(--red)}
+.vm-cell.sel{z-index:3;transform:scale(1.12);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--red)}
+.vm-cell.past{opacity:.3;cursor:default}
+.vm-cell.chosen{background:var(--red);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--red)}
+.vm-cell[data-rank]:not([data-rank=""])::after{content:attr(data-rank);position:absolute;top:-6px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--red);color:#fff;font:700 .6rem/15px 'Outfit';box-shadow:0 0 0 2px var(--card);animation:pop .45s var(--ease) both;z-index:2}
+.vm-x{border-radius:6px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,var(--red-50) 0 5px,transparent 5px 10px);border:1px dashed color-mix(in srgb,var(--red) 40%,transparent)}
+.vm-x em{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .7rem 'Outfit';font-style:normal;color:var(--red);letter-spacing:.04em;white-space:nowrap}
+.vm-key{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:8px;font-size:.72rem;color:var(--muted)}.vm-key i{width:14px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--navy) var(--a),var(--canvas))}
+html[data-theme=dark] .vm-key i{background:color-mix(in srgb,#7fa2f0 var(--a),rgba(255,255,255,.04))}
+.vt-top{list-style:none;padding:0;margin:var(--s4) 0 0;display:flex;flex-direction:column;gap:8px}
+.vt-top li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);animation:up .45s var(--ease) both;animation-delay:calc(var(--i)*80ms);cursor:pointer}
+.vt-top li:hover{border-color:var(--navy)}
+.vt-rk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 .9rem 'Outfit';background:var(--navy-50);color:var(--navy)}
+.vt-top li:first-child .vt-rk{background:var(--red);color:#fff;animation:pop .5s var(--ease) both .2s}
+.vt-top b.t{display:block;font-family:'Outfit';color:var(--ink);font-size:.96rem}.vt-top small{display:block;color:var(--muted);font-size:.8rem}
+.vt-bar{height:6px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}.vt-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--navy),var(--red));transition:width .9s var(--ease)}
+.vt-top .vt-n{font:700 1.3rem 'Outfit';color:var(--red);text-align:right;line-height:1}.vt-top .vt-n small{font:500 .7rem 'DM Sans';color:var(--muted)}
+.vt-empty{padding:14px;border-radius:12px;background:var(--canvas);border:1px dashed var(--line-2);color:var(--muted);font-size:.9rem;text-align:center;margin-top:var(--s4)}
+html[data-theme=dark] .vt-empty,html[data-theme=dark] .vt-top li{background:rgba(255,255,255,.03)}
+.vt-set{display:flex;gap:var(--s4);align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--red-50);margin-bottom:var(--s4);animation:pop .5s var(--ease) both}
+.vt-set .upday small{color:var(--red)}
+.vt-who{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.vt-who span{font-size:.8rem;padding:2px 8px;border-radius:999px;background:var(--navy-50);color:var(--ink-2)}
+.vt-sel{margin-top:var(--s4);padding:14px;border-radius:12px;border:1px solid var(--line-2);animation:up .35s var(--ease) both}
+@media (max-width:380px){.vt-ticks .mn{display:none}}
+@media (max-width:420px){.vmap{grid-template-columns:32px repeat(var(--n),minmax(0,1fr));gap:2px}.vm-cell{height:24px;font-size:.66rem;border-radius:5px}.vm-t{font-size:.6rem;padding-right:2px}.vm-h b{font-size:.8rem}.vt-how li{flex-direction:column;text-align:center;font-size:.78rem;padding:8px 6px}.vt-pick{padding:14px 12px}}
 html[data-theme=dark] .upday{background:rgba(255,255,255,.06);border-color:var(--line-2)}
 html[data-theme=dark] .upday b,html[data-theme=dark] .upinfo b,html[data-theme=dark] .slt b{color:var(--ink)}
 html[data-theme=dark] .sl{border-color:var(--line-2)}
@@ -920,6 +1004,7 @@ dialog{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto
     <div class="page">
       <div class="wrap">
         <div id="appBar" class="msg appbar" hidden></div>
+        <div class="card anim vt" id="vtCard" hidden></div>
         <div class="card anim" id="upCard" hidden></div>
         <div class="card anim" id="stCard"></div>
         <div class="card anim" id="meCard" style="animation-delay:.08s"></div>
@@ -1039,6 +1124,7 @@ $('#stars').innerHTML=Array.from({length:15},(_,i)=>starSVG.replace('<svg','<svg
 /* ---------- icons ---------- */
 const IC=(d)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const ICON={
+  vote:IC('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/>'),
   team:IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 3.5l4 1.5v3c0 2.5-1.7 4.3-4 5-2.3-.7-4-2.5-4-5V5z"/>'),
   account:IC('<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6 18.5a7 7 0 0 1 12 0"/>'),
   home:IC('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
@@ -1563,7 +1649,7 @@ async function appApi(body,label){
   if(!r.ok&&r.reason==='signin'&&me){appSave(null);APPD=null;startApp('You were signed out. Sign in again.');return Object.assign(r,{gone:true})}
   return r;
 }
-const appCards=on=>{$('#meCard').hidden=!on;$('#pfCard').hidden=!on;if(!on){$('#upCard').hidden=true;$('#slCard').hidden=true}};
+const appCards=on=>{$('#meCard').hidden=!on;$('#pfCard').hidden=!on;if(!on){$('#upCard').hidden=true;$('#slCard').hidden=true;$('#vtCard').hidden=true;VT.sig=''}};
 function appHero(){const me=appMe();
   $('#heroKicker').textContent=BRANCH.name;
   $('#heroLead').textContent=me?'One app for all your classes. Scan the QR on the classroom screen and the app finds your class.':'Sign in once. After that this phone remembers you.';
@@ -1720,7 +1806,7 @@ async function appHome(quiet){
   const r=await appApi({action:'app',ep:PUSH_EP},false);if(r.gone)return;
   if(!r.ok){box.innerHTML='<div class="card-h"><h2>My classes</h2></div>'+errBox(r.message);return}
   APPD=r;const me=appMe();if(me&&(me.name!==r.me.name||me.photo!==r.me.photo)){appSave(Object.assign(me,{name:r.me.name,photo:r.me.photo}));appHero();appProfile()}
-  appPaintHome();appPaintUp();appSlides();
+  appPaintHome();appPaintUp();appSlides();appVote();
 }
 function appPaintHome(){
   const box=$('#meCard'),d=APPD;if(!d)return;
@@ -1841,6 +1927,159 @@ function appSlides(){
     <p class="hint mb">Look back at a session. Arrow keys or swipe to move, F for full screen.</p>
     <div class="slist">${list.map(x=>`<a class="sl" href="${esc(encodeURI(x.file))}" target="_blank" rel="noopener"><span class="sln">${esc(String(x.n).padStart(2,'0'))}</span><span class="slt"><b>${esc(x.title)}</b><small>${esc(x.desc||'')}</small></span>${ARROW}</a>`).join('')}</div>`;
 }
+/* the extra online session: students pick every 2-hour start time that suits them (day chips + a slider, never typed),
+   and see where the class is as a heatmap with the top times. The class's lead picks the time in the Extra session tab. */
+const vMin=t=>+t.slice(0,2)*60+ +t.slice(3);
+const vHM=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const v12=t=>{const h=+t.slice(0,2),m=+t.slice(3);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+' '+(h<12?'AM':'PM')};
+const vMs=x=>Date.parse(x.replace(' ','T')+':00+05:30');
+const vPast=(p,x)=>vMs(x)<=Date.now()+(p._skew||0);
+const vOk=(p,x)=>!p.blocked[x.slice(0,10)]&&!vPast(p,x);
+const vWd=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd)).getUTCDay()};
+const vSpan=(p,t)=>t+' to '+vHM(vMin(t)+p.mins);
+const vNice=(p,x)=>niceDate(x.slice(0,10))+', '+v12(x.slice(11));
+const vTop=(p,n)=>Object.entries(p.counts).filter(([x,c])=>c>0&&(vOk(p,x)||x===p.chosen)).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,n);
+const vCal=`<span class="vt-ic">${IC('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/>')}</span>`;
+const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('lite');
+function countUp(el,to,ms){if(!el)return;const from=+(el.dataset.v||0);el.dataset.v=to;if(from===to||RM()){el.textContent=to;return}
+  const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/(ms||700)),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1&&el.dataset.v==to)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function vMapHTML(p){const n=p.times.length;
+  return `<div class="vmap" style="--n:${p.days.length}"><span></span>${p.days.map((d,i)=>`<span class="vm-h${p.blocked[d]?' off':''}" style="grid-column:${i+2}"><small>${DAYS[vWd(d)].slice(0,2)}</small><b>${+d.slice(8)}</b></span>`).join('')}
+    ${p.times.map((t,ti)=>`<span class="vm-t" style="grid-row:${ti+2};grid-column:1">${esc(v12(t).replace(':00',''))}</span>`).join('')}
+    ${p.days.map((d,di)=>p.blocked[d]?`<span class="vm-x" style="grid-column:${di+2};grid-row:2 / span ${n}"><em>${esc(p.blocked[d])}</em></span>`
+      :p.times.map((t,ti)=>`<button type="button" class="vm-cell" data-x="${d} ${t}" style="grid-column:${di+2};grid-row:${ti+2};--i:${di+ti}"><i></i></button>`).join('')).join('')}</div>
+    <div class="vm-key">Fewer<i style="--a:12%"></i><i style="--a:40%"></i><i style="--a:68%"></i><i style="--a:90%"></i>More students</div>`}
+function vMapPaint(root,p,sel,ro){
+  const max=Math.max(1,...Object.values(p.counts)),top=vTop(p,3).map(x=>x[0]),mine=new Set(p.mine||[]);
+  root.querySelectorAll('.vm-cell').forEach(c=>{const x=c.dataset.x,n=p.counts[x]||0,past=vPast(p,x),r=top.indexOf(x);
+    c.style.setProperty('--a',n?Math.round(14+76*n/max)+'%':'0%');c.querySelector('i').textContent=n||'';
+    c.classList.toggle('hi',n/max>.55);c.classList.toggle('past',past&&x!==p.chosen);c.classList.toggle('mine',mine.has(x));c.classList.toggle('sel',x===sel);c.classList.toggle('chosen',x===p.chosen);
+    c.dataset.rank=r>=0&&!p.chosen?r+1:'';c.disabled=!!ro||(past&&!mine.has(x));
+    c.setAttribute('aria-label',vNice(p,x)+': '+(n===1?'1 student':n+' students')+(mine.has(x)?', you picked it':''))})}
+function vTopHTML(p,n,names){const t=vTop(p,n),max=t.length?t[0][1]:1;
+  if(!t.length)return `<div class="vt-empty">No votes yet. ${names?'Students see the vote in their app.':'Be the first: pick a time above.'}</div>`;
+  return `<ol class="vt-top">${t.map(([x,c],i)=>`<li data-x="${x}" style="--i:${i}"><span class="vt-rk">${i+1}</span><div><b class="t">${esc(vNice(p,x))}</b><small>${esc(vSpan(p,x.slice(11)))}${x===p.chosen?' · the picked time':''}</small><div class="vt-bar"><i data-w="${Math.round(c/max*100)}"></i></div>${names&&names[x]?`<div class="vt-who">${names[x].map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}</div><span class="vt-n"><b data-v="0" data-to="${c}">0</b><small>${c===1?'vote':'votes'}</small></span></li>`).join('')}</ol>`}
+function vTopRun(root){requestAnimationFrame(()=>requestAnimationFrame(()=>{root.querySelectorAll('.vt-bar i').forEach(b=>b.style.width=b.dataset.w+'%');root.querySelectorAll('.vt-n b').forEach(b=>countUp(b,+b.dataset.to,900))}))}
+let VT={sig:'',day:'',ti:-1,q:Promise.resolve(),seen:{}};
+function appVote(){
+  const box=$('#vtCard'),p=APPD&&APPD.poll;
+  if(!p||!appMe()){box.hidden=true;VT.sig='';return}
+  if(p._skew==null)p._skew=(p.now||Date.now())-Date.now();
+  box.hidden=false;
+  const sig=[p.id,p.closed,p.chosen].join('|');if(VT.sig!==sig){VT.sig=sig;vtBuild(box,p)}
+  vtPaint();
+}
+function vtDays(p){return p.days.filter(d=>!p.blocked[d]&&p.times.some(t=>!vPast(p,d+' '+t)))}
+function vtBuild(box,p){
+  const open=!p.closed,ds=vtDays(p),first=p.days[0],last=p.days[p.days.length-1];
+  if(!ds.includes(VT.day))VT.day=ds[0]||'';
+  if(VT.ti<0){const e=p.times.indexOf('18:00');VT.ti=e>=0?e:Math.floor(p.times.length/2)}
+  const n=p.times.length,pos=i=>n>1?i/(n-1)*100:50;
+  const ch=p.chosen,[cy,cm,cd]=ch?ch.slice(0,10).split('-').map(Number):[0,0,0];
+  box.innerHTML=`<div class="card-h"><h2>${vCal}${esc(p.title)}</h2>${ch?'<span class="chip p">Time is set</span>':open?'<span class="chip x vt-live"><i></i>Vote now</span>':'<span class="chip g">Voting closed</span>'}</div>
+    ${ch?`<div class="vt-set"><div class="upday"><small>${esc(DAYS[vWd(ch.slice(0,10))].slice(0,3))}</small><b>${cd}</b><span>${esc(MON[cm-1])}</span></div>
+      <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${Math.round(p.mins/60)} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
+    :open?`<p class="vt-lead">One more class, about ${Math.round(p.mins/60)} hours, <b>online</b>. Pick <b>every</b> time from ${esc(niceDate(first))} to ${esc(niceDate(last))} that you can join. The time most of the class can make wins.</p>
+      <ol class="vt-how"><li style="--i:0"><span>1</span>Tap a day</li><li style="--i:1"><span>2</span>Slide to a start time</li><li style="--i:2"><span>3</span>Add it. Add as many as you like</li></ol>
+      <div class="vt-days" id="vtDays" role="group" aria-label="Day">${p.days.map(d=>{const off=p.blocked[d],past=!off&&!ds.includes(d),w=DAYS[vWd(d)].slice(0,3);
+        return `<button type="button" class="vd${off?' off':''}${past?' past':''}" data-d="${d}" aria-pressed="false"${off||past?' aria-disabled="true"':''} title="${esc(off?off+': no extra class this day':past?'This day has passed':niceDate(d))}"><small>${w}</small><b>${+d.slice(8)}</b><em>${off?'Blocked':past?'Passed':esc(MON[+d.slice(5,7)-1])}</em><span class="vd-n"></span></button>`}).join('')}</div>
+      <div class="vt-pick" id="vtPick"><div class="vt-read" aria-live="polite"><div class="vt-big"><b id="vtBig"></b><span id="vtWhen"></span></div><div class="vt-cnt"><b id="vtCnt" data-v="0">0</b><span id="vtCntL">picked this</span></div></div>
+        <div class="vt-sl"><div class="vt-spark" id="vtSpark" style="--n:${n}" aria-hidden="true">${p.times.map((t,i)=>`<i style="left:${pos(i)}%"><b></b></i>`).join('')}</div>
+        <input type="range" class="vt-range" id="vtRange" min="0" max="${n-1}" step="1" value="${VT.ti}" aria-label="Start time">
+        <div class="vt-ticks" aria-hidden="true">${p.times.map((t,i)=>vMin(t)%180===0||i===0||i===n-1?`<span${i===0||i===n-1||t==='12:00'?'':' class="mn"'} style="left:${pos(i)}%;transform:translateX(${i===0?'0':i===n-1?'-100%':'-50%'})">${esc(t==='12:00'?'Noon':v12(t))}</span>`:'').join('')}</div></div>
+        <button type="button" class="btn red wide big" id="vtAdd"></button></div>
+      <div class="vt-mh"><h4>Your times</h4><span class="vt-saved" id="vtSaved"></span></div><div class="vt-chips" id="vtChips"></div>`
+    :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
+    <div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
+      <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time. Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
+      <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div>`;
+  VT.seen={};
+  if(open){
+    $('#vtDays').onclick=e=>{const b=e.target.closest('.vd');if(!b||b.getAttribute('aria-disabled'))return;VT.day=b.dataset.d;vtPaint(true)};
+    $('#vtRange').oninput=e=>{VT.ti=+e.target.value;vtPaint(true)};
+    $('#vtAdd').onclick=()=>{const x=VT.day+' '+p.times[VT.ti],P=APPD.poll,m=P.mine||[];
+      if(m.includes(x))return vtSave(m.filter(y=>y!==x));
+      if(!vOk(P,x))return toast('That time has passed. Pick a later one.',true);
+      if(m.length>=P.max)return toast('You can pick up to '+P.max+' times. Remove one first.',true);
+      if(navigator.vibrate)navigator.vibrate(15);vtSave(m.concat(x))};
+    $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)vtSave((APPD.poll.mine||[]).filter(y=>y!==b.dataset.rm))};
+  }
+  const pick=x=>{if(!open)return;const P=APPD.poll,ti=P.times.indexOf(x.slice(11));if(!vOk(P,x)||ti<0)return;VT.day=x.slice(0,10);VT.ti=ti;vtPaint(true);
+    const pk=$('#vtPick');pk.classList.remove('flash');void pk.offsetWidth;pk.classList.add('flash');if(pk.getBoundingClientRect().top<70)pk.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})};
+  $('#vtMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c&&!c.disabled)pick(c.dataset.x)};
+  $('#vtTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(li)pick(li.dataset.x)};
+}
+function vtPaint(moved){
+  const p=APPD&&APPD.poll,box=$('#vtCard');if(!p||box.hidden)return;
+  const open=!p.closed,mine=p.mine||[];
+  if(open&&$('#vtRange')){
+    const t=p.times[VT.ti],x=VT.day+' '+t,n=p.counts[x]||0,has=mine.includes(x),ok=VT.day&&vOk(p,x);
+    box.querySelectorAll('.vd').forEach(b=>{const d=b.dataset.d,c=Object.keys(p.counts).filter(k=>k.startsWith(d)).reduce((s,k)=>s+p.counts[k],0),bn=b.querySelector('.vd-n');
+      b.setAttribute('aria-pressed',String(d===VT.day));bn.textContent=c||'';bn.classList.toggle('on',!!c&&!b.classList.contains('off'));
+      if(d===VT.day&&moved)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM()?'auto':'smooth'})});
+    const big=$('#vtBig'),txt=VT.day?v12(t):'No days left';if(big.textContent!==txt){big.textContent=txt;if(moved&&!RM()){big.classList.remove('bump');void big.offsetWidth;big.classList.add('bump')}}
+    $('#vtWhen').textContent=VT.day?niceDate(VT.day)+' · '+vSpan(p,t):'';
+    countUp($('#vtCnt'),n,400);$('#vtCntL').textContent=(n===1?'student':'students')+(has?' (with you)':' picked this');
+    const r=$('#vtRange');r.value=VT.ti;r.style.setProperty('--p',(p.times.length>1?VT.ti/(p.times.length-1)*100:0)+'%');r.setAttribute('aria-valuetext',v12(t)+', '+n+' picked');
+    const dmax=Math.max(1,...p.times.map(tt=>p.counts[VT.day+' '+tt]||0));
+    $('#vtSpark').querySelectorAll('i').forEach((el,i)=>{const y=VT.day+' '+p.times[i],c=p.counts[y]||0;el.querySelector('b').style.setProperty('--h',(c?18+82*c/dmax:6)+'%');
+      el.classList.toggle('on',i===VT.ti);el.classList.toggle('mine',mine.includes(y));el.classList.toggle('past',vPast(p,y))});
+    const add=$('#vtAdd');add.disabled=!ok&&!has;add.classList.toggle('ghost',has);add.classList.toggle('red',!has);
+    add.innerHTML=has?'✓ Added. Tap to remove':!VT.day?'No times left':ok?'Add '+esc(niceDate(VT.day))+', '+esc(v12(t)):'That time has passed';
+    const chips=mine.slice().sort();
+    $('#vtChips').innerHTML=chips.length?chips.map(y=>`<span class="vt-chip${vPast(p,y)?' past':''}">${esc(vNice(p,y))}<small>${p.counts[y]||1} in</small><button type="button" data-rm="${y}" aria-label="Remove ${esc(vNice(p,y))}">×</button></span>`).join('')
+      :'<p class="vt-none">You have not picked a time yet.</p>';
+  }
+  countUp($('#vtVoters'),p.voters||0,800);
+  vMapPaint($('#vtMap'),p,open?VT.day+' '+p.times[VT.ti]:p.chosen,!open);
+  const top=vTop(p,3),sig=JSON.stringify(top);if(VT.seen.top!==sig){VT.seen.top=sig;$('#vtTop').innerHTML=vTopHTML(p,3);vTopRun($('#vtTop'))}
+}
+function vtSave(next){
+  const P=APPD.poll,prev=(P.mine||[]).slice();if(!P.mine)P.mine=[];
+  // shown at once; the server's answer then replaces the counts
+  prev.filter(x=>!next.includes(x)).forEach(x=>{P.counts[x]=Math.max(0,(P.counts[x]||1)-1)});next.filter(x=>!prev.includes(x)).forEach(x=>{P.counts[x]=(P.counts[x]||0)+1});
+  if(!prev.length&&next.length)P.voters++;if(prev.length&&!next.length)P.voters=Math.max(0,P.voters-1);
+  P.mine=next.slice();vtPaint();
+  const sv=$('#vtSaved');if(sv){sv.className='vt-saved';sv.textContent='Saving…'}
+  VT.q=VT.q.then(async()=>{
+    const r=await appApi({action:'appVote',poll:P.id,slots:next},false);if(r.gone)return;
+    const s=$('#vtSaved');
+    if(!r.ok){toast(r.message||'Could not save. Try again.',true);if(APPD.poll===P){P.mine=prev;vtPaint()}if(s)s.textContent='';if(r.reason==='closed')appHome(true);return}
+    r.poll._skew=r.poll.now-Date.now();APPD.poll=r.poll;appVote();
+    const s2=$('#vtSaved');if(s2){s2.className='vt-saved ok';s2.textContent=next.length?'✓ Saved':'Removed'}
+  });
+}
+/* the facilitators' side: where the class is, who picked what, and the lead picks the time */
+let VTA={sel:''};
+function paneVote(box){
+  const p=DATA.poll;if(!p){box.innerHTML='<div class="card"><p class="lead">This class has no time vote.</p></div>';return}
+  if(p._skew==null)p._skew=(p.now||Date.now())-Date.now();
+  const can=!isCoord()&&(DATA.owner||isAdmin()),names={};
+  (p.votes||[]).forEach(v=>v.slots.forEach(x=>(names[x]=names[x]||[]).push(v.name)));
+  const ch=p.chosen;
+  box.innerHTML=`<div class="pane"><div class="card mb"><div class="card-h"><h2>${vCal}${esc(p.title)}</h2>${ch?'<span class="chip p">Time is set</span>':p.closed?'<span class="chip g">Voting closed</span>':'<span class="chip x vt-live"><i></i>Voting open</span>'}</div>
+      <div class="kpis vt-k"><div class="kpi"><b><i id="vaV" data-v="0" style="font-style:normal">0</i><i style="font-style:normal;font-size:.5em;color:var(--muted)"> / ${p.enrolled}</i></b><span>Students voted</span></div><div class="kpi"><b id="vaT" data-v="0">0</b><span>Different times picked</span></div><div class="kpi"><b style="font-size:1.15rem">${esc(niceDate(p.days[0]))} to ${esc(niceDate(p.days[p.days.length-1]))}</b><span>${Math.round(p.mins/60)}-hour online class</span></div></div>
+      ${ch?`<div class="vt-set mt"><div class="upinfo"><b>${esc(vNice(p,ch))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${(p.counts[ch]||0)} of ${p.voters} voters can make it. Students see this time in their app.</span></div></div>`
+        :`<p class="hint mt">Students of this class see the vote at the top of their app until ${esc(niceDate(p.days[p.days.length-1]))}. ${Object.keys(p.blocked).map(d=>esc(niceDate(d))+' is blocked ('+esc(p.blocked[d])+')').join('. ')}.</p>`}
+      ${can?`<div class="row mt">${ch?'<button class="btn ghost" id="vaUn">Undo the pick and reopen voting</button>':`<button class="btn ghost" id="vaClose">${p.closedByHand?'Reopen voting':'Close voting'}</button>`}</div>`:''}</div>
+    <div class="card mb"><div class="vt-mh"><h3>When the class can make it</h3><span class="chip g">${p.voters} voted</span></div><p class="hint mb">Tap a square to see who picked it${can&&!ch?' and pick it as the class time':''}.</p>
+      <div id="vaMap">${vMapHTML(p)}</div><div id="vaSel"></div></div>
+    <div class="card mb"><h3>Top times</h3><div id="vaTop">${vTopHTML(p,5,names)}</div></div>
+    <div class="card"><h3>Every vote</h3>${(p.votes||[]).length?`<div class="list mt">${p.votes.map(v=>`<div class="li"><div class="l">${avatar(v.name)}<div class="nm"><b>${esc(v.name)}</b><span>${v.slots.map(x=>esc(vNice(p,x))).join(' · ')}</span></div></div><span class="hint">${esc(niceMs(v.at))}</span></div>`).join('')}</div>`:'<p class="hint mt">No votes yet.</p>'}</div></div>`;
+  countUp($('#vaV'),p.voters);countUp($('#vaT'),Object.keys(p.counts).filter(x=>p.counts[x]).length);
+  vMapPaint($('#vaMap'),p,VTA.sel||ch,false);vTopRun($('#vaTop'));
+  const show=x=>{VTA.sel=x;vMapPaint($('#vaMap'),p,x,false);const n=names[x]||[];
+    $('#vaSel').innerHTML=`<div class="vt-sel"><b>${esc(vNice(p,x))}</b> <span class="hint">${esc(vSpan(p,x.slice(11)))}</span><p class="mt">${n.length?n.length+' can make it:':'Nobody picked this time.'}</p>${n.length?`<div class="vt-who">${n.map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}
+      ${can&&!ch?`<button class="btn red mt" id="vaPick">Pick this as the class time</button>`:''}</div>`;
+    const b=$('#vaPick');if(b)b.onclick=async()=>{if(!await ask({title:'Pick '+vNice(p,x)+'?',text:'Voting closes and students see this time in their app.',ok:'Pick this time'}))return;vaSet({chosen:x})}};
+  $('#vaMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c)show(c.dataset.x)};
+  $('#vaTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(li)show(li.dataset.x)};
+  if(VTA.sel&&!ch)show(VTA.sel);
+  const cl=$('#vaClose');if(cl)cl.onclick=()=>vaSet({closed:!p.closedByHand});
+  const un=$('#vaUn');if(un)un.onclick=async()=>{if(!await ask({title:'Undo the pick?',text:'Students can vote again.',ok:'Undo'}))return;vaSet({chosen:'',closed:false})};
+}
+async function vaSet(b){const r=await saveOp(Object.assign({action:'pollSet'},b));if(!r.ok)return toast(r.message,true);
+  DATA.poll=r.poll;VTA.sel='';toast(b.chosen?'Time picked. Students see it in their app.':b.chosen===''?'Voting is open again.':b.closed?'Voting closed.':'Voting is open again.');if(TAB==='vote')renderPane()}
 /* my profile: name and photo (they reach every class), password, records from an old number, sign out */
 function appProfile(view,msg){
   const box=$('#pfCard'),me=appMe();if(!me)return;
@@ -1925,9 +2164,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.10.30.4';
+const APP_VERSION='2026.12.08.1';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=30;
+const SERVER_LATEST=31;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else
@@ -1997,14 +2236,14 @@ $('#toSetup').onclick=()=>{location.hash='#setup'};
 $('#toStudent').onclick=()=>{location.hash=''};
 $('#toAdmin').onclick=()=>{location.hash='#admin'};
 
-const TABS_ALL=[['corner','Overview'],['users','Users'],['home','Today'],['live','Live QR'],['register','Register'],['students','Students'],['reports','Reports'],['excuses','Excuses'],['days','Class days'],['inbox','Inbox'],['team','Team'],['settings','Settings'],['log','Activity log'],['ops','Operations'],['danger','Danger zone'],['branch','Branch'],['stureq','Student requests'],['changes','Change log']];
+const TABS_ALL=[['corner','Overview'],['users','Users'],['home','Today'],['live','Live QR'],['register','Register'],['students','Students'],['reports','Reports'],['excuses','Excuses'],['days','Class days'],['inbox','Inbox'],['team','Team'],['settings','Settings'],['log','Activity log'],['ops','Operations'],['danger','Danger zone'],['branch','Branch'],['stureq','Student requests'],['changes','Change log'],['vote','Extra session']];
 const TAB_NAME=Object.fromEntries(TABS_ALL);
 // who is using the page decides the menu: each role sees only what it can do
 // admin: main password, everything · coord: every class to look at, accounts · lead / fac: one class · single: older one-class server
 function roleNow(){const c=DATA&&DATA.corner;if(!c)return DATA&&DATA.me&&!DATA.owner?'fac':'single';if(c.coordinator)return 'coord';if(c.admin)return 'admin';return DATA.owner?'lead':'fac'}
 function tabsFor(r){const G=[],cn=DATA&&DATA.corner?DATA.corner.className:'This class';
   if(r==='admin'||r==='coord')G.push(['American Corner',r==='admin'?['corner','users','stureq','branch'].concat(isCloud(SID)&&(DATA.status&&DATA.status.version||0)>=27?['changes']:[],['danger']):['corner','users','stureq']]);
-  G.push([cn,r==='coord'?['home','register','students','reports','excuses','days','team']:['home','live','register','students','reports','excuses','days','inbox','team']]);
+  G.push([cn,(r==='coord'?['home','register','students','reports','excuses','days','team']:['home','live','register','students','reports','excuses','days','inbox','team']).concat(DATA&&DATA.poll?['vote']:[])]);
   if(r==='admin'||r==='lead'||r==='single')G.push(['Class tools',['settings','log','ops']]);
   return G.flatMap(([g,ks])=>ks.map(k=>[k,TAB_NAME[k],g]))}
 let TABS=tabsFor('fac');
@@ -2013,7 +2252,7 @@ const PAGES={corner:['American Corner','Every class today. Add, archive and dele
   register:['Register','The class sheet. Tap a cell to mark present, tap again for absent.'],reports:['Reports','Pass marks, per-student and per-day records, and exports.'],
   students:['Students','Everyone on the class list, with their IDs and mobile numbers.'],excuses:['Excused absences','Approved absences count toward the pass mark when you choose.'],
   days:['Class days','Add a class nobody checked in to, or cancel a day so it does not count.'],ops:['Operations','Every change you save, its status, and retries when the server is slow.'],log:['Activity log','Every check-in try and admin change, newest first.'],settings:['Settings','Check-in window, security checks and the student ID format.'],
-  team:['Team','Who runs this class. Accounts are made on the Users page.'],account:['My account','Your name, number, photo and password.'],
+  team:['Team','Who runs this class. Accounts are made on the Users page.'],vote:['Extra session','Students vote for the time of an extra online class. See where the class is and pick the time.'],account:['My account','Your name, number, photo and password.'],
   stureq:['Student requests','Students asking for an app key, and students whose records are on an old number.'],
   branch:['Branch','The name and logo at the top left of every page, for students and staff. Each branch runs the same system with its own server.'],
   danger:['Danger zone','Prune old data, critical steps, restore points, and a data editor with SQL. Changes go straight into the database.'],
@@ -2128,7 +2367,7 @@ function renderPane(){
   stopLive();if(!DATA)return;paintHead();
   const box=$('#paneBox');
   if(!TABS.some(t=>t[0]===TAB)&&TAB!=='account'){TAB='home';paintNav();paintHead()}
-  ({corner:paneCorner,users:paneUsers,home:paneHome,inbox:paneInbox,live:paneLive,register:paneRegister,reports:paneReports,students:paneStudents,excuses:paneExcuses,days:paneDays,ops:paneOps,danger:paneDanger,changes:paneChanges,branch:paneBranch,stureq:paneStuReq,log:paneLog,settings:paneSettings,team:paneTeam,account:paneAccount})[TAB](box);
+  ({corner:paneCorner,users:paneUsers,home:paneHome,inbox:paneInbox,live:paneLive,register:paneRegister,reports:paneReports,students:paneStudents,excuses:paneExcuses,days:paneDays,ops:paneOps,danger:paneDanger,changes:paneChanges,branch:paneBranch,stureq:paneStuReq,log:paneLog,settings:paneSettings,team:paneTeam,account:paneAccount,vote:paneVote})[TAB](box);
   if(oldServer()){box.insertAdjacentHTML('afterbegin',oldServerHTML());$('#oldSrvCopy').onclick=copyServerCode}
   if(isCoord()&&TAB!=='corner'&&TAB!=='team'&&TAB!=='account')box.insertAdjacentHTML('afterbegin','<div class="msg mb vo"><b>View only.</b> '+esc(COORD_MSG)+'</div>');
   inboxBadge();stuBadge();
@@ -3446,6 +3685,7 @@ function describeOp(b){const d=x=>x?niceDate(x):'';
     case 'keyIssue':return ['Inbox','Make a profile key for '+opName(b.id)];
     case 'photo':return ['Students','Remove photo of '+opName(b.id)];
     case 'profileKey':return ['Students','Sign '+opName(b.id)+' out of profile'];
+    case 'pollSet':return ['Extra session',b.chosen?'Pick '+niceDate(b.chosen.slice(0,10))+' '+b.chosen.slice(11):b.chosen===''?'Undo the picked time':b.closed?'Close voting':'Reopen voting'];
   }return ['Other',b.action]}
 const cellsOf=b=>b.action==='marks'?(b.list||[]):b.action==='mark'?[b]:[];
 // a newer change to the same register cell replaces any older one that has not gone out yet
