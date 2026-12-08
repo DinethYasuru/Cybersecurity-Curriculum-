@@ -687,7 +687,7 @@ const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'ac
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
-  first: '06:00', last: '21:00', step: 30, max: 12, blocked: { '2026-12-12': 'Saturday class day' }, chosen: '', closed: false };
+  first: '06:00', last: '21:00', step: 30, max: 12, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
 const pollMs = x => Date.parse(String(x).replace(' ', 'T') + ':00+05:30');
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function pollDays(p) { const out = []; for (let t = Date.parse(p.from + 'T00:00:00Z'), e = Date.parse(p.to + 'T00:00:00Z'); t <= e && out.length < 62; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
