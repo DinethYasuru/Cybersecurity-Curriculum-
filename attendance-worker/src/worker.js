@@ -109,7 +109,7 @@ const json = (o, status) => new Response(JSON.stringify(o), { status: status || 
 const STUDENT = { status: 1, lookup: 1, register: 1, checkin: 1, me: 1, profile: 1, keyRequest: 1, keySignIn: 1, profileSave: 1 };
 // the student app: signing in (no account yet), then everything a signed-in student does
 const APP_OPEN = { accRequest: 1, accActivate: 1, accLogin: 1, accFirst: 1 };
-const APP = { app: 1, appFind: 1, appCheckin: 1, appExcuse: 1, appExcuseDrop: 1, appSave: 1, appLogout: 1, appHelp: 1, appPush: 1, appPushTest: 1 };
+const APP = { app: 1, appFind: 1, appCheckin: 1, appExcuse: 1, appExcuseDrop: 1, appSave: 1, appLogout: 1, appHelp: 1, appPush: 1, appPushTest: 1, appVote: 1 };
 // the admin's (and coordinators') side of it: the requests inbox, keys, moving records to a new number, the on/off switch
 // the live slides code: a deck asks for one (anyone may, it only points at that deck), a page turns a code into the deck's join link
 const LIVE_OPEN = { liveOpen: 1, liveEnd: 1, liveFind: 1 };
@@ -261,7 +261,8 @@ async function serve(request, env, T) {
         const x = await H('xreqMine', { phone });
         // live slides running for one of their classes (a laptop linked to that class started it), and their reminders
         const lv = await H('liveMine', { ks: all.map(e => e.k), phone, ep: req.ep });
-        return { ok: true, me, classes, more: all.length > en.length, requests: x.requests || [], live: (lv.live || []).map(l => Object.assign(l, { className: nameOf(l.k) })), push: lv.push };
+        const pl = await H('pollFor', { ks: all.map(e => e.k), phone });
+        return { ok: true, me, classes, more: all.length > en.length, requests: x.requests || [], live: (lv.live || []).map(l => Object.assign(l, { className: nameOf(l.k) })), push: lv.push, poll: pl.poll || null };
       }
       if (a === 'appFind') {
         // the code says which class: their own classes open now first, then any class open now (a new class they join)
@@ -320,6 +321,8 @@ async function serve(request, env, T) {
       if (a === 'appPush') return await H('pushSet', { phone, on: req.on !== false, sub: req.sub && typeof req.sub === 'object' ? req.sub : {} });
       if (a === 'appPushTest') return await H('pushTest', { phone, ep: req.ep });
       if (a === 'appHelp') return await H('areqHelp', { phone, other: req.other, note: req.note });
+      // the extra-session vote: their whole set of picked times (the Corner checks they are in the poll's class)
+      if (a === 'appVote') return await H('pollVote', { phone, poll: req.poll, slots: req.slots, ens: (await mine()).map(e => ({ k: e.k, name: e.name })) });
       return fail('action', 'Unknown step.');
     };
 
@@ -606,6 +609,11 @@ async function serve(request, env, T) {
     if (a === 'bulk' && Array.isArray(req.list)) req.list = req.list.filter(x => staffPhones.includes(cleanPh(x.phone)) ? (skipped.push(String(x.phone || '') + ', ' + String(x.name || '') + ' (a facilitator number)'), false) : true);
     // this laptop presents the live slides for the class: its key makes the deck's live code show in the students' app
     if (a === 'presentKey') return json(await H('presentKey', { k, by: staff.name, drop: req.drop }));
+    // the extra-session vote: the class's lead (or the admin) picks the time, or closes and reopens the voting
+    if (a === 'pollSet') {
+      if (role !== 'owner') return json(fail('input', 'Only the class lead or the admin can pick the time.'));
+      return json(await H('pollSet', { k, chosen: req.chosen, closed: req.closed, by: staff.name }));
+    }
     // an excuse a student sent from the app: accepted, it goes into the class's excuses
     if (a === 'excuseReq') {
       const x = (await H('xreqGet', { rid: req.rid })).request;
@@ -630,6 +638,7 @@ async function serve(request, env, T) {
       r.corner.branch = branch; r.corner.accounts = accounts;
       if (who.hub) r.corner.stuReq = (await H('areqCount')).n;
       if (!who.coord) r.xreq = (await H('xreqFor', { k })).requests || [];
+      r.poll = (await H('pollAdmin', { k })).poll || null;
     }
     if (r.ok && SYNC_AFTER[a]) await sync(k);
     if (r.ok && SCHED_AFTER[a]) await saveSched(k);
@@ -662,9 +671,20 @@ const HUB_SQL = [
   'CREATE TABLE IF NOT EXISTS push (endpoint TEXT PRIMARY KEY, phone TEXT, p256dh TEXT, auth TEXT, at INTEGER, sent INTEGER)',
   'CREATE TABLE IF NOT EXISTS pushq (n INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT, payload TEXT, at INTEGER)',
   // live slides codes: which deck and live room a code opens, the class it shows for (from a linked laptop), until when
-  'CREATE TABLE IF NOT EXISTS live (code TEXT PRIMARY KEY, room TEXT, deck TEXT, j TEXT, k TEXT, by TEXT, at INTEGER, exp INTEGER, endh TEXT)'
+  'CREATE TABLE IF NOT EXISTS live (code TEXT PRIMARY KEY, room TEXT, deck TEXT, j TEXT, k TEXT, by TEXT, at INTEGER, exp INTEGER, endh TEXT)',
+  // the extra-session time vote: one set of picked times per student (slots: a JSON list of "YYYY-MM-DD HH:MM" starts)
+  'CREATE TABLE IF NOT EXISTS vote (poll TEXT, phone TEXT, name TEXT, slots TEXT, at INTEGER, PRIMARY KEY (poll, phone))'
 ];
-const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq'];
+const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote'];
+/* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
+   everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
+const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
+  first: '06:00', last: '21:00', step: 60, max: 12, blocked: { '2026-12-12': 'Saturday class day' }, chosen: '', closed: false };
+const pollMs = x => Date.parse(String(x).replace(' ', 'T') + ':00+05:30');
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function pollDays(p) { const out = []; for (let t = Date.parse(p.from + 'T00:00:00Z'), e = Date.parse(p.to + 'T00:00:00Z'); t <= e && out.length < 62; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
+function pollTimes(p) { const out = [], [a, b] = [p.first, p.last].map(x => +x.slice(0, 2) * 60 + +x.slice(3)); for (let m = a; m <= b && out.length < 48; m += Math.max(15, p.step)) out.push(hm(m)); return out; }
+function pollSlotOk(p, x) { const [d, t] = String(x || '').split(' '); return pollDays(p).includes(d) && !(p.blocked || {})[d] && pollTimes(p).includes(t); }
 // a restore keeps today's sign-ins and the log's key: only the data goes back
 // (and the WhatsApp helper's key and switch: a restore must not bring back a key the admin replaced)
 const RESTORE_KEEP_PROPS = { epoch: 1, aep: 1, inited: 1, chgKey: 1, backup: 1, dangerBak: 1, bkAt: 1, waHash: 1, wa: 1, vapid: 1, remindDay: 1 };
@@ -799,7 +819,7 @@ const CHG_PIC_COLS = { photo: 1, logo: 1 };
 const CHG_ID = {
   t_students: o => o.id, t_attendance: o => o.id + ' ' + o.date, t_excuses: o => o.id + ' ' + o.date, t_days: o => o.date, t_profiles: o => o.id,
   t_requests: o => o.rid, t_staff: o => o.id, t_log: o => o.ts + ' ' + o.action, props: o => o.k, classes: o => o.id, people: o => o.phone,
-  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid
+  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid, vote: o => o.poll + ' ' + o.phone
 };
 const CHG_ROWS = 200;  // rows kept in detail per request; a bigger change (an SQL update of every row) is summed up after that
 // never lets a database fail to start: without triggers the log still has every step, sign-in and failed try, just not each row
@@ -1095,6 +1115,7 @@ export class Corner extends DurableObject {
     chgQuiet(this.sql, () => this.ctx.storage.transactionSync(() => {
       for (const t of HUB_TABLES) {
         const rows = Array.isArray(b.snap.tables[t]) ? b.snap.tables[t] : [], cols = this.all(`PRAGMA table_info("${t}")`).map(c => c.name);
+        if (t !== 'props' && !Array.isArray(b.snap.tables[t])) continue;  // a restore point from before the table existed keeps today's rows
         if (t === 'props') { rows.filter(r => r && !RESTORE_KEEP_PROPS[r.k] && !/^rp:/.test(r.k)).forEach(r => this.prop(r.k, r.v == null ? '' : r.v)); n.settings = rows.length; continue; }
         this.sql.exec(`DELETE FROM "${t}"`);
         for (const r of rows) { const use = cols.filter(c => r && c in r); if (use.length) this.sql.exec(`INSERT INTO "${t}" (${use.map(c => `"${c}"`).join(', ')}) VALUES (${use.map(() => '?').join(', ')})`, ...use.map(c => r[c])); }
@@ -1393,6 +1414,69 @@ export class Corner extends DurableObject {
       this.sql.exec('INSERT INTO audit VALUES (?, ?, ?)', now, 'American Corner', ('Moved records from ' + from + ' to ' + to + ': ' + String(q.what || '')).slice(0, 300));
     });
     return { ok: true };
+  }
+  /* ----- the extra-session vote (see POLL_DEFAULT) ----- */
+  poll() { let p = {}; try { p = JSON.parse(this.prop('poll') || '{}'); } catch (e) {} return Object.assign({}, POLL_DEFAULT, p); }
+  pollEnd(p) { return pollMs(p.to + ' ' + p.last); }
+  pollOut(p, phone) {
+    const counts = {}, now = Date.now(); let voters = 0, mine = null;
+    for (const r of this.all('SELECT phone, slots, at FROM vote WHERE poll = ?', p.id)) {
+      let s = []; try { s = JSON.parse(r.slots) || []; } catch (e) {}
+      if (s.length) voters++;
+      s.forEach(x => { counts[x] = (counts[x] || 0) + 1; });
+      if (phone && r.phone === phone) mine = { slots: s, at: r.at };
+    }
+    return { id: p.id, k: p.k, title: p.title, mins: p.mins, days: pollDays(p), times: pollTimes(p), blocked: p.blocked || {}, max: p.max,
+      chosen: p.chosen || '', closed: !!p.closed || !!p.chosen || now > this.pollEnd(p), counts, voters, mine: mine ? mine.slots : [], saved: mine ? mine.at : 0, now };
+  }
+  // the app: shown to students of the poll's class until a day after it ends (or after the picked session)
+  pollFor(q) {
+    const p = this.poll(), ks = Array.isArray(q.ks) ? q.ks : [];
+    if (!ks.includes(p.k)) return { poll: null };
+    const until = (p.chosen ? pollMs(p.chosen) + p.mins * 60000 : this.pollEnd(p)) + 86400000;
+    return { poll: Date.now() > until ? null : this.pollOut(p, cleanPh(q.phone)) };
+  }
+  pollVote(q) {
+    const p = this.poll(), phone = cleanPh(q.phone), now = Date.now();
+    const e = (Array.isArray(q.ens) ? q.ens : []).find(x => x && x.k === p.k);
+    if (!e || String(q.poll || '') !== p.id) return fail('input', 'This vote is not open for your class.');
+    if (p.chosen) return fail('closed', 'The time is already picked. See it above.');
+    if (p.closed || now > this.pollEnd(p)) return fail('closed', 'Voting has closed.');
+    if (this.over('pv:' + phone, 120, 3600)) return fail('slow', 'Too many changes. Wait a little and try again.');
+    if (!Array.isArray(q.slots)) return fail('input', 'Pick a time first.');
+    const was = this.one('SELECT slots FROM vote WHERE poll = ? AND phone = ?', p.id, phone);
+    let old = []; try { old = was ? JSON.parse(was.slots) || [] : []; } catch (x) {}
+    const slots = [...new Set(q.slots.map(String))].sort();
+    if (slots.length > p.max) return fail('input', 'Pick up to ' + p.max + ' times.');
+    // a time that has passed can stay in their set, but can't be added
+    const bad = slots.find(x => !pollSlotOk(p, x) || (pollMs(x) <= now && !old.includes(x)));
+    if (bad) return fail('input', 'That time can’t be picked. Pick another one.');
+    if (slots.length) this.sql.exec('INSERT INTO vote (poll, phone, name, slots, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(poll, phone) DO UPDATE SET name = excluded.name, slots = excluded.slots, at = excluded.at', p.id, phone, cleanNm(e.name).slice(0, 60), JSON.stringify(slots), now);
+    else this.sql.exec('DELETE FROM vote WHERE poll = ? AND phone = ?', p.id, phone);
+    return { ok: true, poll: this.pollOut(p, phone) };
+  }
+  // the facilitators' view: the same counts, who picked what, and how many of the class have voted
+  pollAdmin(q) {
+    const p = this.poll();
+    if (p.k !== q.k) return { poll: null };
+    const out = this.pollOut(p, '');
+    out.votes = this.all('SELECT name, slots, at FROM vote WHERE poll = ? ORDER BY at DESC', p.id).map(r => { let s = []; try { s = JSON.parse(r.slots) || []; } catch (e) {} return { name: r.name, slots: s, at: r.at }; });
+    out.enrolled = (this.one("SELECT COUNT(*) AS n FROM enrol WHERE k = ? AND active != 'no'", p.k) || { n: 0 }).n;
+    out.end = this.pollEnd(p); out.closedByHand = !!p.closed;
+    return { poll: out };
+  }
+  pollSet(q) {
+    const p = this.poll();
+    if (p.k !== q.k) return fail('input', 'This class has no time vote.');
+    let saved = {}; try { saved = JSON.parse(this.prop('poll') || '{}'); } catch (e) {}
+    if (q.chosen != null) {
+      const c = String(q.chosen);
+      if (c && !pollSlotOk(p, c)) return fail('input', 'That time is not one of the choices.');
+      saved.chosen = c;
+    }
+    if (q.closed != null) saved.closed = !!q.closed;
+    this.prop('poll', JSON.stringify(saved));
+    return { ok: true, poll: this.pollAdmin({ k: q.k }).poll };
   }
   xreqAdd(q) {
     const now = Date.now();
@@ -1908,6 +1992,10 @@ export class Corner extends DurableObject {
       case 'moveCheck': { const from = cleanPh(q.from), to = cleanPh(q.to);
         return json({ ok: true, from: this.phoneInfo(from) || { phone: '', classes: [] }, to: this.phoneInfo(to) || { phone: '', classes: [] }, staff: !!this.one('SELECT id FROM staff WHERE phone IN (?, ?)', from, to) }); }
       case 'xreqAdd': return json(this.xreqAdd(q));
+      case 'pollFor': return json(this.pollFor(q));
+      case 'pollVote': return json(this.pollVote(q));
+      case 'pollAdmin': return json(this.pollAdmin(q));
+      case 'pollSet': return json(this.pollSet(q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
       case 'xreqFor': return json({ requests: this.all('SELECT * FROM xreq WHERE k = ? AND (status = ? OR updated > ?) ORDER BY at DESC LIMIT 200', q.k, 'new', Date.now() - 30 * 86400000) });
       case 'xreqGet': return json({ request: this.one('SELECT * FROM xreq WHERE rid = ?', String(q.rid || '')) });

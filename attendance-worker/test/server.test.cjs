@@ -477,5 +477,31 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
  r=await callFrom('10.9.9.8',{action:'liveFind',code:'AAAAAA'});ok('other addresses still try',r.reason==='code',r);
  await call({action:'phoneKeySet',token:A,on:false});
  psrv.close();}
+ section('Extra session time vote');
+ { const A=(await call({action:'login',password:'pass12345'})).token;
+   await call({action:'phoneKeySet',token:A,on:true});
+   await call({action:'student',token:A,k:'cyber',name:'Vote Student',phone:'0778880101'});
+   await call({action:'student',token:A,k:'cyber',name:'Vote Friend',phone:'0778880102'});
+   const S=(await call({action:'accFirst',phone:'0778880101',password:'vote-pass-11'})).token,F=(await call({action:'accFirst',phone:'0778880102',password:'vote-pass-12'})).token;
+   let r=await call({action:'app',token:S});const p=r.poll;ok('cyber student sees the vote',p&&p.k==='cyber'&&p.days.includes('2026-12-12')&&p.blocked['2026-12-12'],p);
+   if(p&&!p.closed){
+     const fut=p.days.filter(d=>!p.blocked[d]).flatMap(d=>p.times.map(t=>d+' '+t)).filter(x=>Date.parse(x.replace(' ','T')+':00+05:30')>Date.now()+3600000);
+     const x1=fut[fut.length-1],x2=fut[fut.length-2];
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[x1,x2]});ok('vote saved',r.ok&&r.poll.mine.length===2&&r.poll.counts[x1]===1&&r.poll.voters===1,r);
+     r=await call({action:'appVote',token:F,poll:p.id,slots:[x1]});ok('second student: counts add up',r.ok&&r.poll.counts[x1]===2&&r.poll.voters===2,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-12 18:00']});ok('blocked Saturday refused',!r.ok,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-20 18:00']});ok('outside the days refused',!r.ok,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[x1.slice(0,11)+'18:30']});ok('off-step time refused',!r.ok,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[x2]});ok('changed vote replaces the set',r.ok&&r.poll.counts[x1]===1&&r.poll.mine.length===1,r);
+     r=await call({action:'data',token:A,k:'cyber'});ok('admin sees votes with names',r.poll&&r.poll.votes.length===2&&r.poll.votes.some(v=>v.name==='Vote Student'),r.poll);
+     r=await call({action:'pollSet',token:A,k:'cyber',chosen:'2026-12-12 18:00'});ok('cannot pick a blocked time',!r.ok,r);
+     r=await call({action:'pollSet',token:A,k:'cyber',chosen:x1});ok('admin picks the time',r.ok&&r.poll.chosen===x1&&r.poll.closed,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[x1]});ok('no votes after the pick',!r.ok&&r.reason==='closed',r);
+     r=await call({action:'app',token:F});ok('students see the picked time',r.poll&&r.poll.chosen===x1,r.poll);
+     r=await call({action:'pollSet',token:A,k:'cyber',chosen:'',closed:false});ok('undo the pick',r.ok&&!r.poll.chosen&&!r.poll.closed,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[]});ok('empty set removes the vote',r.ok&&r.poll.voters===1&&!r.poll.mine.length,r);
+     r=await call({action:'appVote',token:F,poll:p.id,slots:[]});
+   }
+   await call({action:'phoneKeySet',token:A,on:false}); }
  console.log(f ? '\n' + f + ' FAILED' : '\nALL PASS'); process.exit(f ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
