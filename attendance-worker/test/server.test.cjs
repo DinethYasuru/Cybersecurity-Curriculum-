@@ -491,7 +491,7 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
      r=await call({action:'appVote',token:F,poll:p.id,slots:[x1]});ok('second student: counts add up',r.ok&&r.poll.counts[x1]===2&&r.poll.voters===2,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-12 18:00']});ok('blocked Saturday refused',!r.ok,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:['2026-12-20 18:00']});ok('outside the days refused',!r.ok,r);
-     r=await call({action:'appVote',token:S,poll:p.id,slots:[x1.slice(0,11)+'18:30']});ok('off-step time refused',!r.ok,r);
+     r=await call({action:'appVote',token:S,poll:p.id,slots:[x1.slice(0,11)+'18:15']});ok('off-step time refused',!r.ok,r);
      r=await call({action:'appVote',token:S,poll:p.id,slots:[x2]});ok('changed vote replaces the set',r.ok&&r.poll.counts[x1]===1&&r.poll.mine.length===1,r);
      r=await call({action:'data',token:A,k:'cyber'});ok('admin sees votes with names',r.poll&&r.poll.votes.length===2&&r.poll.votes.some(v=>v.name==='Vote Student'),r.poll);
      r=await call({action:'pollSet',token:A,k:'cyber',chosen:'2026-12-12 18:00'});ok('cannot pick a blocked time',!r.ok,r);
