@@ -787,7 +787,8 @@ html[data-theme=dark] .vd[aria-pressed=true]{background:#0d48a8;border-color:#3a
 .vt-common{border-top:1px solid var(--line);padding-top:var(--s4)}
 .vt-s{border-top:1px solid var(--line);padding-top:var(--s4);margin-top:var(--s4)}.vt-s .vt-mh+.vt-chips,.vt-s .vt-mh+.vt-none{margin-top:8px}
 .vt-how.vt-how2{grid-template-columns:minmax(0,1fr)}.vt-how.vt-how2 li{flex-direction:row;text-align:left}
-.vm-cell.in{color:var(--red)}.vm-cell.in.hi{color:#fff}
+.vm-cell.in{color:var(--red);touch-action:none;cursor:ns-resize}
+.vm-blk.mine::before,.vm-blk.mine::after{content:'';position:absolute;left:50%;width:18px;height:4px;margin-left:-9px;border-radius:9px;background:var(--red)}.vm-blk.mine::before{top:-2px}.vm-blk.mine::after{bottom:-2px}.vm-cell.in.hi{color:#fff}
 .vm-cell.ping{animation:vmping .9s var(--ease)}@keyframes vmping{30%{transform:scale(1.35);box-shadow:0 0 0 4px var(--red)}}
 .vt-common>.hint{margin-bottom:12px}
 .vmap{display:grid;grid-template-columns:40px repeat(var(--n),minmax(0,1fr));gap:3px;user-select:none}
@@ -2030,7 +2031,7 @@ function vtBuild(box,p){
     ${ch?`<div class="vt-set"><div class="upday"><small>${esc(DAYS[vWd(ch.slice(0,10))].slice(0,3))}</small><b>${cd}</b><span>${esc(MON[cm-1])}</span></div>
       <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${h} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
     :open?`<p class="vt-lead">One more class, about ${h} hours, <b>online</b>. Mark <b>every</b> time you are free from ${esc(niceDate(first))} to ${esc(niceDate(last))}. The time most of the class can make wins.</p>
-      <ol class="vt-how vt-how2">${vPub()?'<li style="--i:0"><span>1</span>Type your name</li>':''}<li style="--i:1"><span>${vPub()?2:1}</span>Tap a square on the chart. It marks ${h} hours from there.</li><li style="--i:2"><span>${vPub()?3:2}</span>Free for longer? Tap the square just below your block. Tap your block to remove it.</li></ol>
+      <ol class="vt-how vt-how2">${vPub()?'<li style="--i:0"><span>1</span>Type your name</li>':''}<li style="--i:1"><span>${vPub()?2:1}</span>Tap a square on the chart. It marks ${h} hours from there.</li><li style="--i:2"><span>${vPub()?3:2}</span>Drag your block's top or bottom to make it longer or shorter (${h} hours at least). Tap it to remove it.</li></ol>
       ${vPub()?`<div class="field vt-name"><label for="vtName">Your name</label><input id="vtName" maxlength="60" autocomplete="name" placeholder="First and last name" value="${esc(store.get('acm-vote-name')||'')}"><div class="hint">So your facilitator knows who can come. Classmates only see the numbers.</div></div>`:''}`
     :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
     </div>
@@ -2045,15 +2046,45 @@ function vtBuild(box,p){
   const nm=$('#vtName');if(nm)nm.onchange=()=>{const n=vName();if(!vNameOk(n))return;store.set('acm-vote-name',n);const P=vP();if(P&&(P.mine||[]).length)vtSave(P.mine.slice())};
   const map=$('#vtMap');
   if(open){
-    map.onclick=e=>{const c=e.target.closest('.vm-cell');if(c&&!c.disabled)vtTap(c.dataset.x)};
+    map.onclick=e=>{if(Date.now()-(VT.dragAt||0)<500)return;const c=e.target.closest('.vm-cell');if(c&&!c.disabled)vtTap(c.dataset.x)};
+    map.onpointerdown=vtDown;
     // a mouse shows the 2 hours a click would mark
-    map.onmouseover=e=>{const c=e.target.closest('.vm-cell');const x=c&&!c.disabled&&!c.classList.contains('in')?vSnap(vP(),c.dataset.x):'';if(x!==VT.hover){VT.hover=x;vMapPaint(map,vP(),x,false)}};
+    map.onmouseover=e=>{if(VT.drag&&VT.drag.moved)return;const c=e.target.closest('.vm-cell');const x=c&&!c.disabled&&!c.classList.contains('in')?vSnap(vP(),c.dataset.x):'';if(x!==VT.hover){VT.hover=x;vMapPaint(map,vP(),x,false)}};
     map.onmouseleave=()=>{if(VT.hover){VT.hover='';vMapPaint(map,vP(),'',false)}};
     $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const P=vP(),[d,a,bb]=b.dataset.rm.split('|');vtSave(vStarts(P,vRanges(P,P.mine).filter(r=>!(r[0]===d&&r[1]===+a&&r[2]===+bb))))};
   }
   $('#vtTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(!li)return;const c=map.querySelector(`.vm-cell[data-x="${li.dataset.x}"]`);if(c){c.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});c.classList.remove('ping');void c.offsetWidth;c.classList.add('ping')}};
 }
 // a tap: inside their own block removes that block; anywhere else marks the 2 hours from there (joined to a block next to it)
+/* dragging: from inside their block, the end nearer where the drag began follows the finger (the block never gets
+   shorter than the session); with a mouse, a drag on empty squares marks that stretch (again at least the session) */
+function vtDown(e){
+  const c=e.target.closest('.vm-cell');if(!c||c.disabled||e.button>0)return;
+  const P=vP(),x=c.dataset.x,d=x.slice(0,10),m=vMin(x.slice(11)),R=vRanges(P,P.mine),hit=R.find(r=>r[0]===d&&m>=r[1]&&m<r[2]);
+  if(!hit&&(e.pointerType!=='mouse'||(vPub()&&!vNameOk(vName()))))return; // a finger on empty squares still scrolls the page
+  VT.drag={d,m,hit,R,id:e.pointerId,moved:false,next:null};
+}
+function vtMove(e){
+  const D=VT.drag;if(!D||e.pointerId!==D.id)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('#vtMap .vm-cell');if(!c)return;
+  const P=vP(),st=vStep(P),cm=vMin(c.dataset.x.slice(11));if(cm===D.m&&!D.moved)return;
+  D.moved=true;e.preventDefault();
+  const lo=vMin(P.times[0]),hi=vLast(P)+P.mins;let a,b;
+  if(D.hit){const s=D.hit[1],t=D.hit[2];if(D.m-s<t-st-D.m){a=Math.min(cm,t-P.mins);b=t}else{a=s;b=Math.max(cm+st,s+P.mins)}}
+  else{a=Math.min(D.m,cm);b=Math.max(D.m,cm)+st;if(b-a<P.mins){if(cm>=D.m)b=a+P.mins;else a=b-P.mins}}
+  a=Math.max(lo,a);b=Math.min(hi,b);if(b-a<P.mins){if(a===lo)b=a+P.mins;else a=b-P.mins}
+  const mine=P.mine||[],all=vStarts(P,vRanges(P,vStarts(P,D.R.filter(r=>r!==D.hit).concat([[D.d,a,b]])))).filter(y=>!vPast(P,y)||mine.includes(y));
+  if(D.next&&D.next.join()===all.join())return;
+  D.next=all;VT.hover='';vMapPaint($('#vtMap'),{...P,mine:all},'',false);
+}
+function vtUp(e){
+  const D=VT.drag;if(!D||e.pointerId!==D.id)return;VT.drag=null;
+  if(!D.moved||!D.next)return;VT.dragAt=Date.now();
+  if(D.next.length>vP().max){toast('That is a lot of time. Remove a block first.',true);return vtPaint()}
+  if(navigator.vibrate)navigator.vibrate(15);vtSave(D.next);
+}
+addEventListener('pointermove',vtMove,{passive:false});addEventListener('pointerup',vtUp);
+addEventListener('pointercancel',e=>{if(VT.drag&&e.pointerId===VT.drag.id){VT.drag=null;vtPaint()}});
 function vtTap(x){
   const P=vP(),mine=P.mine||[],st=vStep(P),R=vRanges(P,mine),d=x.slice(0,10),m=vMin(x.slice(11));
   const hit=R.find(r=>r[0]===d&&m>=r[1]&&m<r[2]);
@@ -2209,7 +2240,7 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.8';
+const APP_VERSION='2026.12.08.9';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
 const SERVER_LATEST=34;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
