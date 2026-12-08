@@ -514,5 +514,20 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
      r=await call({action:'pollCast',vid:V1,name:'Walk In',poll:p.id,slots:[]});ok('public: vote removed',r.ok&&!r.poll.mine.length,r);
    }
    await call({action:'phoneKeySet',token:A,on:false}); }
+   // feedback from the sessions page: no sign-in, the name optional, photos read only by the class's facilitators
+   { const A=(await call({action:'login',password:'pass12345'})).token,img='data:image/jpeg;base64,'+Buffer.from('fake jpeg').toString('base64');
+     let r=await call({action:'feedback',text:'hi'});ok('feedback: too short refused',!r.ok,r);
+     r=await call({action:'feedback',text:'Great labs',imgs:['data:text/html;base64,PGI+']});ok('feedback: not a picture refused',!r.ok,r);
+     r=await call({action:'feedback',text:'Great labs',imgs:[img,img,img,img]});ok('feedback: 4 photos refused',!r.ok,r);
+     r=await call({action:'feedback',text:'Great labs',name:'<script>'});ok('feedback: odd name refused',!r.ok,r);
+     r=await call({action:'feedback',text:'The subnet game was fun.\nMore please.',mood:5,topic:'Labs',imgs:[img]});ok('feedback: sent without a name',r.ok&&r.id>0,r);const id=r.id;
+     r=await call({action:'feedback',text:'Slides too small at the back',mood:2,topic:'Slides',name:'Kasun Perera'});ok('feedback: sent with a name',r.ok,r);
+     r=await call({action:'feedbackList',k:'cyber'});ok('feedback: list needs a sign-in',!r.ok,r);
+     r=await call({action:'feedbackList',token:A,k:'cyber'});const one=r.ok&&r.feedback.find(x=>x.id===id);
+     ok('feedback: admin reads it',r.ok&&r.fresh>=2&&one&&one.name===''&&one.imgs===1&&one.mood===5&&one.topic==='Labs'&&!('data' in one),r);
+     r=await call({action:'feedbackImgs',token:A,k:'cyber',id});ok('feedback: its photo',r.ok&&r.imgs[0]===img,r);
+     r=await call({action:'feedbackSet',token:A,k:'cyber',id,status:'read'});ok('feedback: marked read',r.ok&&r.feedback.find(x=>x.id===id).status==='read',r);
+     r=await call({action:'feedbackSet',token:A,k:'cyber',id,del:true});ok('feedback: deleted',r.ok&&!r.feedback.find(x=>x.id===id),r);
+     r=await call({action:'feedbackImgs',token:A,k:'cyber',id});ok('feedback: photo gone too',!r.ok,r); }
  console.log(f ? '\n' + f + ' FAILED' : '\nALL PASS'); process.exit(f ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
