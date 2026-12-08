@@ -97,11 +97,12 @@ a.card:hover .go svg{transform:translateX(4px)}
 @media (max-width:860px){.promos{grid-template-columns:minmax(0,1fr)}.fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.fbk>.fbx{flex:1 1 220px;min-width:0}.fbk .vgo{margin:0}}
 @media (max-width:520px){.fbk .vgo{width:100%;justify-content:center}}
 /* the feedback form */
-dialog.fbd{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;box-shadow:0 30px 80px rgba(0,20,60,.35);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog.fbd{margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;box-shadow:0 30px 80px rgba(0,20,60,.35);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 dialog.fbd::backdrop{background:rgba(6,16,40,.55);backdrop-filter:blur(3px)}
 dialog.fbd[open]{animation:fbin .45s var(--ease) both}@keyframes fbin{from{opacity:0;transform:translateY(24px) scale(.97)}}
 .fbd form{padding:clamp(20px,4vw,32px);display:flex;flex-direction:column;gap:20px}
-.fbd .fh{display:flex;align-items:flex-start;gap:12px}.fbd .fh h2{flex:1;font:700 1.6rem/1.15 'Outfit';color:var(--navy)}.fbd .fh h2 span{color:var(--red)}
+.fbd .fh{display:flex;align-items:flex-start;gap:12px}.fbd .fh h2{display:block;margin:0;flex:1;font:700 1.6rem/1.15 'Outfit';color:var(--navy)}.fbd .fh h2 span{color:var(--red)}
+.fbd h2::after{content:none}
 .fbd .fh p{font-size:.95rem;color:var(--muted);margin-top:4px;font-weight:400;font-family:'DM Sans'}
 .fbd .x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:1.4rem;line-height:1;cursor:pointer}.fbd .x:hover{color:var(--red);border-color:var(--red)}
 .fbd fieldset{border:0;padding:0;min-width:0}
@@ -110,13 +111,10 @@ dialog.fbd[open]{animation:fbin .45s var(--ease) both}@keyframes fbin{from{opaci
 .moods label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer;transition:all .3s var(--ease);font:600 .8rem 'Outfit';color:var(--muted);text-align:center}
 .moods label b{font-size:2rem;line-height:1;transition:transform .35s var(--ease);filter:grayscale(.5)}
 .moods label:hover{border-color:var(--navy);transform:translateY(-2px)}.moods label:hover b{filter:none}
-.moods input,.topics input{position:absolute;opacity:0;pointer-events:none}
+.moods input{position:absolute;opacity:0;pointer-events:none}
 .moods input:checked+b{transform:scale(1.25) rotate(-6deg);filter:none}
 .moods label:has(input:checked){border-color:var(--red);background:#fdf0f2;color:var(--red);box-shadow:0 8px 20px rgba(191,10,48,.15)}
-.moods label:has(input:focus-visible),.topics label:has(input:focus-visible){outline:3px solid rgba(0,40,104,.35);outline-offset:2px}
-.topics{display:flex;flex-wrap:wrap;gap:8px}
-.topics label{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);font:600 .92rem 'Outfit';color:var(--navy);cursor:pointer;transition:all .25s var(--ease)}
-.topics label:hover{border-color:var(--navy)}.topics label:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff}
+.moods label:has(input:focus-visible){outline:3px solid rgba(0,40,104,.35);outline-offset:2px}
 .fbd textarea,.fbd input[type=text]{width:100%;font:1.02rem/1.5 'DM Sans';color:var(--ink);padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;resize:vertical}
 .fbd textarea{min-height:130px}
 .fbd textarea:focus,.fbd input[type=text]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,40,104,.12)}
@@ -145,7 +143,7 @@ dialog.fbd[open]{animation:fbin .45s var(--ease) both}@keyframes fbin{from{opaci
 .done{padding:clamp(28px,5vw,44px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
 .done svg{width:84px;height:84px}.done circle{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .7s var(--ease) forwards}.done path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .45s var(--ease) .55s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.done h2{font:700 1.7rem 'Outfit';color:var(--navy)}.done p{color:var(--muted)}
+.done h2{display:block;margin:0;font:700 1.7rem 'Outfit';color:var(--navy)}.done p{color:var(--muted)}
 .done .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .done button{font:600 1rem 'Outfit';padding:12px 20px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--navy)}.done button.p{background:var(--navy);border-color:var(--navy);color:#fff}
 @media (max-width:480px){.moods{gap:5px}.moods label{padding:10px 2px 8px;font-size:.7rem;border-radius:12px}.moods label b{font-size:1.65rem}}
@@ -190,10 +188,6 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
           <label><input type="radio" name="mood" value="2"><b>🙁</b>Not great</label>
           <label><input type="radio" name="mood" value="1"><b>😵‍💫</b>Lost</label>
         </div></fieldset>
-      <fieldset><legend>What is it about? <small>optional</small></legend>
-        <div class="topics">
-          <label><input type="radio" name="topic" value="Classes">Classes</label><label><input type="radio" name="topic" value="Slides">Slides</label><label><input type="radio" name="topic" value="Labs">Labs</label><label><input type="radio" name="topic" value="The app">The app</label><label><input type="radio" name="topic" value="Other">Other</label>
-        </div></fieldset>
       <div><label class="lb" for="fbText">Tell us more</label>
         <textarea id="fbText" maxlength="3000" placeholder="What did you like? What was hard? What should we add?"></textarea>
         <div class="cnt" id="fbCnt"><span>A few words is enough.</span><span>0 / 3000</span></div></div>
@@ -235,24 +229,24 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
   document.getElementById('vdays').innerHTML=h;v.hidden=false})();
 </script>
 <script>
-/* feedback: a mood, a topic, a few words, up to 3 photos (made smaller here first) and a name only if they want */
+/* feedback: a mood, a few words, up to 3 photos (made smaller here first) and a name only if they want */
 (function(){
   var SERVER='https://cyber-attendance.dinethyasuru.workers.dev',pin='';try{pin=localStorage.getItem('att-server-pin')||''}catch(e){}
   if(/^http:\/\/localhost:\d+$/.test(pin))SERVER=pin;
   var $=function(id){return document.getElementById(id)},d=$('fbd'),f=$('fbF'),txt=$('fbText'),imgs=[],busy=0,KEY='acm-fb-draft';
-  function draft(){try{sessionStorage.setItem(KEY,JSON.stringify({t:txt.value,m:(f.mood.value||''),p:(f.topic.value||'')}))}catch(e){}}
+  function draft(){try{sessionStorage.setItem(KEY,JSON.stringify({t:txt.value,m:(f.mood.value||'')}))}catch(e){}}
   function count(){var n=txt.value.trim().length,c=$('fbCnt');c.lastChild.textContent=txt.value.length+' / 3000';c.classList.toggle('bad',txt.value.length>2900)}
   function err(m){$('fbErr').textContent=m||''}
   $('fbOpen').onclick=function(){
-    try{var s=JSON.parse(sessionStorage.getItem(KEY)||'null');if(s&&!txt.value){txt.value=s.t||'';if(s.m)f.mood.value=s.m;if(s.p)f.topic.value=s.p}}catch(e){}
+    try{var s=JSON.parse(sessionStorage.getItem(KEY)||'null');if(s&&!txt.value){txt.value=s.t||'';if(s.m)f.mood.value=s.m}}catch(e){}
     try{var nm=localStorage.getItem('acm-vote-name');if(nm&&!$('fbName').value)$('fbName').value=nm}catch(e){}
     count();d.showModal();setTimeout(function(){(f.querySelector('.moods input:checked')||f.querySelector('.moods input')).focus({preventScroll:true})},50)};
   function close(){d.close()}
   $('fbX').onclick=close;$('fbClose').onclick=close;
   d.addEventListener('click',function(e){if(e.target===d)close()});
   txt.oninput=function(){count();draft();err()};f.addEventListener('change',draft);
-  // a topic picked twice is unpicked
-  f.querySelectorAll('.topics input,.moods input').forEach(function(r){r.addEventListener('click',function(){if(r.dataset.was==='1'){r.checked=false;r.dataset.was='';draft()}else{f.querySelectorAll('input[name='+r.name+']').forEach(function(o){o.dataset.was=''});r.dataset.was='1'}})});
+  // a mood picked twice is unpicked
+  f.querySelectorAll('.moods input').forEach(function(r){r.addEventListener('click',function(){if(r.dataset.was==='1'){r.checked=false;r.dataset.was='';draft()}else{f.querySelectorAll('input[name='+r.name+']').forEach(function(o){o.dataset.was=''});r.dataset.was='1'}})});
   $('fbWho').onchange=function(){var on=this.checked;$('fbNm').classList.toggle('on',on);$('fbWhoS').textContent=on?'Your facilitators will see your name.':'Sent without your name.';if(on)setTimeout(function(){$('fbName').focus()},200)};
   // photos: at most 1600 px on the long side, JPEG, under about 500 KB
   function shrink(file){return new Promise(function(ok,no){
@@ -280,7 +274,7 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     if(busy){err('Wait a moment: a photo is still being added.');return}
     var btn=$('fbSend');btn.disabled=true;btn.lastChild.textContent='Sending…';
     var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},45000);
-    fetch(SERVER,{method:'POST',body:JSON.stringify({action:'feedback',mood:+(f.mood.value||0),topic:f.topic.value||'',text:t,name:name,imgs:imgs}),signal:ctl.signal})
+    fetch(SERVER,{method:'POST',body:JSON.stringify({action:'feedback',mood:+(f.mood.value||0),text:t,name:name,imgs:imgs}),signal:ctl.signal})
       .then(function(r){return r.json()}).then(function(r){
         if(!r.ok)throw new Error(r.message||'Could not send. Try again.');
         try{sessionStorage.removeItem(KEY);if(name)localStorage.setItem('acm-vote-name',name)}catch(x){}
