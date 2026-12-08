@@ -120,7 +120,7 @@ const WA_HELPER = { waNext: 1, waDone: 1 };
 const FB_NOW = { accRequest: 1, accFirst: 1, areqIssue: 1, areqSet: 1, waSave: 1 };
 const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSave: 1, myAccount: 1, adminPassword: 1, branchSave: 1 };
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
-const COORD_READ = { data: 1, today: 1, photos: 1, export: 1 };
+const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1 };
 // one request may call only so many other objects on Cloudflare (50 on the free plan): today's numbers come in pages
 const CORNER_STATS = 20;
 const SYNC_AFTER = { register: 1, profileSave: 1, student: 1, bulk: 1, dayDelete: 1 };
@@ -340,6 +340,11 @@ async function serve(request, env, T) {
       if (!/^[a-z0-9]{16,40}$/.test(vid)) return json(fail('input', 'Open this page in a normal browser tab and try again.'));
       if (a === 'pollGet') return json(await H('pollFor', { pub: true, phone: 'dev:' + vid }));
       return json(await H('pollVote', { pub: true, phone: 'dev:' + vid, name: req.name, poll: req.poll, slots: req.slots, ip }));
+    }
+    // feedback from the sessions page: anyone may send it; only the class's facilitators read it
+    if (a === 'feedback') {
+      T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || 'feedback';
+      return json(await H('feedbackAdd', { k: 'cyber', mood: req.mood, topic: req.topic, text: req.text, name: req.name, imgs: req.imgs, ip }));
     }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
@@ -622,6 +627,11 @@ async function serve(request, env, T) {
       if (role !== 'owner') return json(fail('input', 'Only the class lead or the admin can pick the time.'));
       return json(await H('pollSet', { k, chosen: req.chosen, closed: req.closed, by: staff.name }));
     }
+    // feedback from the sessions page: every facilitator of the class reads it; the lead (or the admin) deletes it
+    if (a === 'feedbackList' || a === 'feedbackImgs' || a === 'feedbackSet') {
+      if (a === 'feedbackSet' && req.del && role !== 'owner') return json(fail('input', 'Only the class lead or the admin can delete feedback.'));
+      return json(await H(a, { k, id: req.id, status: req.status, del: !!req.del, by: staff.name }));
+    }
     // an excuse a student sent from the app: accepted, it goes into the class's excuses
     if (a === 'excuseReq') {
       const x = (await H('xreqGet', { rid: req.rid })).request;
@@ -681,13 +691,17 @@ const HUB_SQL = [
   // live slides codes: which deck and live room a code opens, the class it shows for (from a linked laptop), until when
   'CREATE TABLE IF NOT EXISTS live (code TEXT PRIMARY KEY, room TEXT, deck TEXT, j TEXT, k TEXT, by TEXT, at INTEGER, exp INTEGER, endh TEXT)',
   // the extra-session time vote: one set of picked times per student (slots: a JSON list of "YYYY-MM-DD HH:MM" starts)
-  'CREATE TABLE IF NOT EXISTS vote (poll TEXT, phone TEXT, name TEXT, slots TEXT, at INTEGER, PRIMARY KEY (poll, phone))'
+  'CREATE TABLE IF NOT EXISTS vote (poll TEXT, phone TEXT, name TEXT, slots TEXT, at INTEGER, PRIMARY KEY (poll, phone))',
+  // feedback from the sessions page (no sign-in; the name is optional) and its photos, kept apart (JPEG data URLs)
+  "CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT, at INTEGER, mood INTEGER, topic TEXT, text TEXT, name TEXT, imgs INTEGER, status TEXT, by TEXT)",
+  'CREATE TABLE IF NOT EXISTS feedback_img (fid INTEGER, n INTEGER, data TEXT, PRIMARY KEY (fid, n))'
 ];
 const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote'];
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
   first: '06:00', last: '21:00', step: 30, max: 400, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
+const FB_TOPICS = ['Classes', 'Slides', 'Labs', 'The app', 'Other'];
 const pollMs = x => Date.parse(String(x).replace(' ', 'T') + ':00+05:30');
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function pollDays(p) { const out = []; for (let t = Date.parse(p.from + 'T00:00:00Z'), e = Date.parse(p.to + 'T00:00:00Z'); t <= e && out.length < 62; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
@@ -816,7 +830,7 @@ const okPhoto = p => typeof p === 'string' && p.length <= 40000 && /^data:image\
 const CHG_VER = 1;
 // tables that change all the time and mean nothing (caches, backups, the log's own rows)
 // (push addresses are a browser's keys; reminders and live codes come and go, and their steps are logged as steps)
-const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
+const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
 // props that are bookkeeping, not settings
 const CHG_PROP_SKIP = "k NOT IN ('roomNet','backup','dangerBak','sver','idNext','inited','chgKey','bkAt','remindDay') AND k NOT LIKE 'ver:%' AND k NOT LIKE 'sched:%' AND k NOT LIKE 'rp:%'";
 // what is never written into the log as it is: password hashes, keys, codes and pictures
@@ -827,7 +841,7 @@ const CHG_PIC_COLS = { photo: 1, logo: 1 };
 const CHG_ID = {
   t_students: o => o.id, t_attendance: o => o.id + ' ' + o.date, t_excuses: o => o.id + ' ' + o.date, t_days: o => o.date, t_profiles: o => o.id,
   t_requests: o => o.rid, t_staff: o => o.id, t_log: o => o.ts + ' ' + o.action, props: o => o.k, classes: o => o.id, people: o => o.phone,
-  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid, vote: o => o.poll + ' ' + o.phone
+  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid, vote: o => o.poll + ' ' + o.phone, feedback: o => String(o.id)
 };
 const CHG_ROWS = 200;  // rows kept in detail per request; a bigger change (an SQL update of every row) is summed up after that
 // never lets a database fail to start: without triggers the log still has every step, sign-in and failed try, just not each row
@@ -1491,6 +1505,43 @@ export class Corner extends DurableObject {
     this.prop('poll', JSON.stringify(saved));
     return { ok: true, poll: this.pollAdmin({ k: q.k }).poll };
   }
+  // feedback: a few words at least, up to 3 photos (JPEG data URLs the page made smaller), the name only if they gave it
+  feedbackAdd(q) {
+    const text = String(q.text || '').trim().replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n'), name = cleanNm(q.name).slice(0, 60);
+    const mood = Math.round(Number(q.mood) || 0), topic = String(q.topic || '');
+    const imgs = Array.isArray(q.imgs) ? q.imgs.map(String) : [];
+    if (text.length < 3 || text.length > 3000) return fail('input', 'Write a few words (up to 3000 letters).');
+    if (mood < 0 || mood > 5) return fail('input', 'Pick how it is going.');
+    if (topic && !FB_TOPICS.includes(topic)) return fail('input', 'Pick one of the topics.');
+    if (name && !/^[\p{L}\p{M} .'-]{2,60}$/u.test(name)) return fail('input', 'Type your name in letters, or leave it out.');
+    if (imgs.length > 3) return fail('input', 'Add up to 3 photos.');
+    if (imgs.some(x => !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(x) || x.length > 700000)) return fail('input', 'A photo is too big or not a picture. Try another one.');
+    if (this.over('fbip:' + String(q.ip || ''), 10, 3600) || this.over('fball', 300, 86400)) return fail('slow', 'Thanks! Many messages came in just now. Try again a little later.');
+    const at = Date.now();
+    this.sql.exec("INSERT INTO feedback (k, at, mood, topic, text, name, imgs, status, by) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', '')", q.k, at, mood, topic, text, name, imgs.length);
+    const id = this.one('SELECT last_insert_rowid() AS id').id;
+    imgs.forEach((x, n) => this.sql.exec('INSERT INTO feedback_img VALUES (?, ?, ?)', id, n, x));
+    // the oldest go once there are many (with their photos)
+    const cut = this.one('SELECT id FROM feedback ORDER BY id DESC LIMIT 1 OFFSET 500');
+    if (cut) { this.sql.exec('DELETE FROM feedback_img WHERE fid <= ?', cut.id); this.sql.exec('DELETE FROM feedback WHERE id <= ?', cut.id); }
+    return { ok: true, id };
+  }
+  feedbackList(q) {
+    const list = this.all('SELECT id, at, mood, topic, text, name, imgs, status, by FROM feedback WHERE k = ? ORDER BY id DESC LIMIT 300', q.k);
+    return { ok: true, feedback: list, fresh: list.filter(x => x.status === 'new').length };
+  }
+  feedbackImgs(q) {
+    const f = this.one('SELECT id FROM feedback WHERE id = ? AND k = ?', Number(q.id) || 0, q.k);
+    if (!f) return fail('input', 'That feedback is gone.');
+    return { ok: true, id: f.id, imgs: this.all('SELECT data FROM feedback_img WHERE fid = ? ORDER BY n', f.id).map(r => r.data) };
+  }
+  feedbackSet(q) {
+    const id = Number(q.id) || 0;
+    if (!this.one('SELECT id FROM feedback WHERE id = ? AND k = ?', id, q.k)) return fail('input', 'That feedback is gone.');
+    if (q.del) { this.sql.exec('DELETE FROM feedback_img WHERE fid = ?', id); this.sql.exec('DELETE FROM feedback WHERE id = ?', id); }
+    else this.sql.exec('UPDATE feedback SET status = ?, by = ? WHERE id = ?', q.status === 'new' ? 'new' : 'read', q.by || '', id);
+    return this.feedbackList(q);
+  }
   xreqAdd(q) {
     const now = Date.now();
     if (this.over('xr:' + q.phone, 10, 86400)) return fail('slow', 'You sent many excuses today. Talk to your facilitator.');
@@ -2009,6 +2060,10 @@ export class Corner extends DurableObject {
       case 'pollVote': return json(this.pollVote(q));
       case 'pollAdmin': return json(this.pollAdmin(q));
       case 'pollSet': return json(this.pollSet(q));
+      case 'feedbackAdd': return json(this.feedbackAdd(q));
+      case 'feedbackList': return json(this.feedbackList(q));
+      case 'feedbackImgs': return json(this.feedbackImgs(q));
+      case 'feedbackSet': return json(this.feedbackSet(q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
       case 'xreqFor': return json({ requests: this.all('SELECT * FROM xreq WHERE k = ? AND (status = ? OR updated > ?) ORDER BY at DESC LIMIT 200', q.k, 'new', Date.now() - 30 * 86400000) });
       case 'xreqGet': return json({ request: this.one('SELECT * FROM xreq WHERE rid = ?', String(q.rid || '')) });

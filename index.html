@@ -62,8 +62,8 @@ a.card:hover .go svg{transform:translateX(4px)}
 .vote{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(16px,3vw,36px);align-items:center;padding:clamp(22px,3vw,34px);margin-bottom:clamp(36px,6vw,56px);border-radius:22px;text-decoration:none;color:inherit;overflow:hidden;
   border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box;box-shadow:0 16px 44px rgba(191,10,48,.12);animation:up .8s var(--ease) both;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .vote:hover,.vote:focus-visible{transform:translateY(-4px);box-shadow:0 22px 54px rgba(0,40,104,.18);outline:none}
-.vote .vtag{display:inline-flex;align-items:center;gap:8px;font:600 .8rem 'Outfit';letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--red);padding:5px 12px;border-radius:999px}
-.vote .vtag i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.4s ease-in-out infinite}
+.vote .vtag,.fbk .vtag{display:inline-flex;align-items:center;gap:8px;font:600 .8rem 'Outfit';letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--red);padding:5px 12px;border-radius:999px}
+.vote .vtag i,.fbk .vtag i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.3}}
 .vote h3{font:700 clamp(1.6rem,3.4vw,2.4rem)/1.1 'Outfit';color:var(--navy);margin:12px 0 8px}
 .vote h3 span{color:var(--red)}
@@ -77,6 +77,78 @@ a.card:hover .go svg{transform:translateX(4px)}
 .vote:hover .vgo{background:var(--navy)}.vote:hover .vgo svg{transform:translateX(4px)}
 .vnote{display:block;margin-top:10px;font-size:.88rem;color:var(--muted);text-align:center}
 @media (max-width:700px){.vote{grid-template-columns:minmax(0,1fr)}.vote>div{min-width:0}.vgo{justify-content:center;width:100%}.vdays{flex-wrap:nowrap;gap:3px}.vdays b{flex:1 1 0;width:auto;min-width:0;font-size:.85rem;border-radius:8px}.vdays b small{font-size:.5rem;letter-spacing:0}}
+/* the vote and the feedback box side by side (the feedback box alone once the vote ends) */
+.promos{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);gap:clamp(14px,2vw,22px);margin-bottom:clamp(36px,6vw,56px);align-items:stretch}
+.promos .vote{margin-bottom:0}
+.promos .vdays{flex-wrap:nowrap;gap:5px}.promos .vdays b{flex:1 1 0;width:auto;min-width:0;max-width:46px}
+.fbd form[hidden],.fbd .done[hidden]{display:none}
+.promos:has(.vote[hidden]){grid-template-columns:minmax(0,1fr)}
+.fbk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:clamp(20px,2.4vw,28px);border-radius:22px;text-align:left;cursor:pointer;font:inherit;color:inherit;overflow:hidden;
+  border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(200deg,var(--navy),var(--red) 55%,var(--navy)) border-box;box-shadow:0 16px 44px rgba(0,40,104,.12);animation:up .8s var(--ease) .12s both;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.fbk:hover,.fbk:focus-visible{transform:translateY(-4px);box-shadow:0 22px 54px rgba(191,10,48,.16);outline:none}
+.fbk .vtag{background:var(--navy)}
+.fbk h3{font:700 clamp(1.35rem,2.2vw,1.65rem)/1.12 'Outfit';color:var(--navy);margin:2px 0 0}.fbk h3 span{color:var(--red)}
+.fbk p{color:var(--muted);font-size:1rem;line-height:1.45}
+.fbk .faces{display:flex;gap:6px;font-size:1.55rem;line-height:1}.fbk .faces i{font-style:normal;display:inline-block;animation:bob 2.8s ease-in-out infinite;animation-delay:calc(var(--i)*.22s)}
+@keyframes bob{0%,60%,100%{transform:none}30%{transform:translateY(-6px) rotate(-8deg)}}
+.fbk .vgo{margin-top:auto;padding:13px 20px;font-size:1.05rem;background:var(--navy);box-shadow:0 10px 26px rgba(0,40,104,.28)}
+.fbk:hover .vgo{background:var(--red)}.fbk:hover .vgo svg{transform:translateX(4px)}
+.promos:has(.vote[hidden]) .fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.promos:has(.vote[hidden]) .fbk .vgo{margin:0 0 0 auto}
+@media (max-width:860px){.promos{grid-template-columns:minmax(0,1fr)}.fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.fbk>.fbx{flex:1 1 220px;min-width:0}.fbk .vgo{margin:0}}
+@media (max-width:520px){.fbk .vgo{width:100%;justify-content:center}}
+/* the feedback form */
+dialog.fbd{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;box-shadow:0 30px 80px rgba(0,20,60,.35);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog.fbd::backdrop{background:rgba(6,16,40,.55);backdrop-filter:blur(3px)}
+dialog.fbd[open]{animation:fbin .45s var(--ease) both}@keyframes fbin{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.fbd form{padding:clamp(20px,4vw,32px);display:flex;flex-direction:column;gap:20px}
+.fbd .fh{display:flex;align-items:flex-start;gap:12px}.fbd .fh h2{flex:1;font:700 1.6rem/1.15 'Outfit';color:var(--navy)}.fbd .fh h2 span{color:var(--red)}
+.fbd .fh p{font-size:.95rem;color:var(--muted);margin-top:4px;font-weight:400;font-family:'DM Sans'}
+.fbd .x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:1.4rem;line-height:1;cursor:pointer}.fbd .x:hover{color:var(--red);border-color:var(--red)}
+.fbd fieldset{border:0;padding:0;min-width:0}
+.fbd legend,.fbd .lb{font:600 1.02rem 'Outfit';color:var(--ink);margin-bottom:10px;display:block;padding:0}.fbd legend small,.fbd .lb small{font:400 .85rem 'DM Sans';color:var(--muted);margin-left:6px}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.moods label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1.5px solid var(--line);cursor:pointer;transition:all .3s var(--ease);font:600 .8rem 'Outfit';color:var(--muted);text-align:center}
+.moods label b{font-size:2rem;line-height:1;transition:transform .35s var(--ease);filter:grayscale(.5)}
+.moods label:hover{border-color:var(--navy);transform:translateY(-2px)}.moods label:hover b{filter:none}
+.moods input,.topics input{position:absolute;opacity:0;pointer-events:none}
+.moods input:checked+b{transform:scale(1.25) rotate(-6deg);filter:none}
+.moods label:has(input:checked){border-color:var(--red);background:#fdf0f2;color:var(--red);box-shadow:0 8px 20px rgba(191,10,48,.15)}
+.moods label:has(input:focus-visible),.topics label:has(input:focus-visible){outline:3px solid rgba(0,40,104,.35);outline-offset:2px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.topics label{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);font:600 .92rem 'Outfit';color:var(--navy);cursor:pointer;transition:all .25s var(--ease)}
+.topics label:hover{border-color:var(--navy)}.topics label:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff}
+.fbd textarea,.fbd input[type=text]{width:100%;font:1.02rem/1.5 'DM Sans';color:var(--ink);padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;resize:vertical}
+.fbd textarea{min-height:130px}
+.fbd textarea:focus,.fbd input[type=text]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,40,104,.12)}
+.cnt{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-top:6px}.cnt.bad{color:var(--red)}
+.drop{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed #c5ccd9;border-radius:16px;cursor:pointer;transition:all .25s var(--ease);color:var(--muted);font-size:.92rem}
+.drop:hover,.drop.on{border-color:var(--navy);background:#f3f6fb;color:var(--navy)}
+.drop svg{width:28px;height:28px;flex:none;color:var(--navy)}.drop b{display:block;font:600 1rem 'Outfit';color:var(--navy)}
+.drop.full{display:none}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.thumbs:empty{display:none}
+.thumbs div{position:relative;width:92px;height:92px;border-radius:14px;overflow:hidden;border:1px solid var(--line);animation:fbin .35s var(--ease) both}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(6,16,40,.7);color:#fff;font-size:1rem;line-height:1;cursor:pointer}
+.thumbs .busy{display:grid;place-items:center;background:#f3f6fb;color:var(--muted);font-size:.8rem}
+.who{display:flex;align-items:center;gap:12px;cursor:pointer;font:600 1rem 'Outfit';color:var(--ink)}
+.who input{appearance:none;width:46px;height:26px;border-radius:99px;background:#cfd5e0;position:relative;cursor:pointer;transition:background .25s;flex:none;margin:0}
+.who input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .3s var(--ease)}
+.who input:checked{background:var(--navy)}.who input:checked::after{transform:translateX(20px)}
+.who input:focus-visible{outline:3px solid rgba(0,40,104,.35);outline-offset:2px}
+.who small{display:block;font:400 .85rem 'DM Sans';color:var(--muted)}
+.nm{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}.nm>div{min-height:0}.nm.on{grid-template-rows:1fr}.nm input{margin-top:10px}
+.fbd .send{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font:600 1.1rem 'Outfit';color:#fff;background:var(--red);border:0;border-radius:14px;padding:16px;cursor:pointer;box-shadow:0 10px 26px rgba(191,10,48,.28);transition:background .3s,transform .2s}
+.fbd .send:hover{background:var(--navy)}.fbd .send:active{transform:scale(.98)}.fbd .send:disabled{opacity:.6;cursor:wait}
+.fbd .send i{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .8s linear infinite;display:none}.fbd .send:disabled i{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ferr{color:var(--red);font-size:.92rem;text-align:center;min-height:1.2em;margin-top:-8px}
+.done{padding:clamp(28px,5vw,44px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.done svg{width:84px;height:84px}.done circle{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .7s var(--ease) forwards}.done path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .45s var(--ease) .55s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done h2{font:700 1.7rem 'Outfit';color:var(--navy)}.done p{color:var(--muted)}
+.done .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.done button{font:600 1rem 'Outfit';padding:12px 20px;border-radius:12px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--navy)}.done button.p{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (max-width:480px){.moods{gap:5px}.moods label{padding:10px 2px 8px;font-size:.7rem;border-radius:12px}.moods label b{font-size:1.65rem}}
 footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px solid var(--line);padding-top:24px}
 @media (max-width:600px){.stripes{width:30vmin;height:30vmin;top:-9vmin;left:-9vmin;gap:1.6vmin}.stripes i{height:1.6vmin}header{margin-top:56px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -91,6 +163,7 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     <h1>Cyber <span>Security</span></h1>
     <p class="sub">12 weeks. Pick a session to open its slides.</p>
   </header>
+  <div class="promos">
   <a class="vote" id="vote" href="attendance.html#vote" hidden>
     <div><span class="vtag"><i></i>Vote now</span>
       <h3>Pick a time for an <span>extra online class</span></h3>
@@ -98,6 +171,45 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
       <div class="vdays" id="vdays" aria-label="Days you can pick. Saturday 12 December is a rest day."></div></div>
     <div><span class="vgo">Vote now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="vnote">No sign-in. Just your name.</span></div>
   </a>
+  <button type="button" class="fbk" id="fbOpen" aria-haspopup="dialog">
+    <span class="vtag"><i></i>Feedback</span>
+    <div class="fbx"><h3>How is the class <span>going?</span></h3>
+      <p>Ideas, problems, a screenshot. Tell us anything. Your name is up to you.</p></div>
+    <span class="faces" aria-hidden="true"><i style="--i:0">😍</i><i style="--i:1">🙂</i><i style="--i:2">😐</i><i style="--i:3">🙁</i></span>
+    <span class="vgo">Share feedback<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </button>
+  </div>
+  <dialog class="fbd" id="fbd" aria-labelledby="fbT">
+    <form id="fbF" novalidate>
+      <div class="fh"><h2 id="fbT">Your <span>feedback</span><p>It goes straight to your facilitators. No sign-in needed.</p></h2><button type="button" class="x" id="fbX" aria-label="Close">×</button></div>
+      <fieldset><legend>How is the class going for you? <small>optional</small></legend>
+        <div class="moods">
+          <label><input type="radio" name="mood" value="5"><b>😍</b>Love it</label>
+          <label><input type="radio" name="mood" value="4"><b>🙂</b>Good</label>
+          <label><input type="radio" name="mood" value="3"><b>😐</b>Okay</label>
+          <label><input type="radio" name="mood" value="2"><b>🙁</b>Not great</label>
+          <label><input type="radio" name="mood" value="1"><b>😵‍💫</b>Lost</label>
+        </div></fieldset>
+      <fieldset><legend>What is it about? <small>optional</small></legend>
+        <div class="topics">
+          <label><input type="radio" name="topic" value="Classes">Classes</label><label><input type="radio" name="topic" value="Slides">Slides</label><label><input type="radio" name="topic" value="Labs">Labs</label><label><input type="radio" name="topic" value="The app">The app</label><label><input type="radio" name="topic" value="Other">Other</label>
+        </div></fieldset>
+      <div><label class="lb" for="fbText">Tell us more</label>
+        <textarea id="fbText" maxlength="3000" placeholder="What did you like? What was hard? What should we add?"></textarea>
+        <div class="cnt" id="fbCnt"><span>A few words is enough.</span><span>0 / 3000</span></div></div>
+      <div><span class="lb">Photos <small>optional, up to 3</small></span>
+        <label class="drop" id="fbDrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+          <span><b>Add a photo or screenshot</b>Tap to choose, drop it here, or paste it.</span><input type="file" id="fbFile" accept="image/*" multiple hidden></label>
+        <div class="thumbs" id="fbThumbs"></div></div>
+      <div><label class="who"><input type="checkbox" id="fbWho"><span>Add my name<small id="fbWhoS">Sent without your name.</small></span></label>
+        <div class="nm" id="fbNm"><div><input type="text" id="fbName" maxlength="60" autocomplete="name" placeholder="Your name" aria-label="Your name"></div></div></div>
+      <button class="send" id="fbSend"><i></i><span>Send feedback</span></button>
+      <p class="ferr" id="fbErr" role="alert"></p>
+    </form>
+    <div class="done" id="fbDone" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#1c7a45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="25"/><path d="m21 33 8 8 15-17"/></svg>
+      <h2>Thank you!</h2><p id="fbDoneP">Your facilitators will read it soon.</p>
+      <div class="row"><button type="button" id="fbAgain">Send another</button><button type="button" class="p" id="fbClose">Close</button></div></div>
+  </dialog>
   <h2>Attendance</h2>
   <div class="grid"><a class="card att" href="attendance.html"><div class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></div><h3>Check in for class</h3><p>Scan the QR on the classroom screen on Saturdays, 09:00 to 13:00. See your own attendance any time.</p><div class="meta"><span>Students and instructor</span><span class="go">Open<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
   <div class="card att join" id="join"><div class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div><h3>Join the live class</h3><p>On a laptop? Type the code under the QR on the classroom screen.</p>
@@ -121,6 +233,63 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
   var W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],h='';
   for(var d=9,i=0;d<=19;d++,i++){var off=d===12;h+='<b'+(off?' class="off" title="Rest day: no extra class"':'')+' style="--i:'+i+'"><small>'+W[new Date(Date.UTC(2026,11,d)).getUTCDay()]+'</small>'+d+'</b>'}
   document.getElementById('vdays').innerHTML=h;v.hidden=false})();
+</script>
+<script>
+/* feedback: a mood, a topic, a few words, up to 3 photos (made smaller here first) and a name only if they want */
+(function(){
+  var SERVER='https://cyber-attendance.dinethyasuru.workers.dev',pin='';try{pin=localStorage.getItem('att-server-pin')||''}catch(e){}
+  if(/^http:\/\/localhost:\d+$/.test(pin))SERVER=pin;
+  var $=function(id){return document.getElementById(id)},d=$('fbd'),f=$('fbF'),txt=$('fbText'),imgs=[],busy=0,KEY='acm-fb-draft';
+  function draft(){try{sessionStorage.setItem(KEY,JSON.stringify({t:txt.value,m:(f.mood.value||''),p:(f.topic.value||'')}))}catch(e){}}
+  function count(){var n=txt.value.trim().length,c=$('fbCnt');c.lastChild.textContent=txt.value.length+' / 3000';c.classList.toggle('bad',txt.value.length>2900)}
+  function err(m){$('fbErr').textContent=m||''}
+  $('fbOpen').onclick=function(){
+    try{var s=JSON.parse(sessionStorage.getItem(KEY)||'null');if(s&&!txt.value){txt.value=s.t||'';if(s.m)f.mood.value=s.m;if(s.p)f.topic.value=s.p}}catch(e){}
+    try{var nm=localStorage.getItem('acm-vote-name');if(nm&&!$('fbName').value)$('fbName').value=nm}catch(e){}
+    count();d.showModal();setTimeout(function(){(f.querySelector('.moods input:checked')||f.querySelector('.moods input')).focus({preventScroll:true})},50)};
+  function close(){d.close()}
+  $('fbX').onclick=close;$('fbClose').onclick=close;
+  d.addEventListener('click',function(e){if(e.target===d)close()});
+  txt.oninput=function(){count();draft();err()};f.addEventListener('change',draft);
+  // a topic picked twice is unpicked
+  f.querySelectorAll('.topics input,.moods input').forEach(function(r){r.addEventListener('click',function(){if(r.dataset.was==='1'){r.checked=false;r.dataset.was='';draft()}else{f.querySelectorAll('input[name='+r.name+']').forEach(function(o){o.dataset.was=''});r.dataset.was='1'}})});
+  $('fbWho').onchange=function(){var on=this.checked;$('fbNm').classList.toggle('on',on);$('fbWhoS').textContent=on?'Your facilitators will see your name.':'Sent without your name.';if(on)setTimeout(function(){$('fbName').focus()},200)};
+  // photos: at most 1600 px on the long side, JPEG, under about 500 KB
+  function shrink(file){return new Promise(function(ok,no){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){URL.revokeObjectURL(u);var side=1600,q=.82,out='';
+      for(var t=0;t<6;t++){var k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<650000)return ok(out);side*=.8;q=Math.max(.6,q-.06)}
+      no(new Error('big'))};
+    im.onerror=function(){URL.revokeObjectURL(u);no(new Error('bad'))};im.src=u})}
+  function paint(){var h='';imgs.forEach(function(u,i){h+='<div><img src="'+u+'" alt="Photo '+(i+1)+'"><button type="button" data-i="'+i+'" aria-label="Remove photo '+(i+1)+'">×</button></div>'});
+    for(var b=0;b<busy;b++)h+='<div class="busy">Adding…</div>';$('fbThumbs').innerHTML=h;$('fbDrop').classList.toggle('full',imgs.length+busy>=3)}
+  $('fbThumbs').onclick=function(e){var b=e.target.closest('button[data-i]');if(!b)return;imgs.splice(+b.dataset.i,1);paint()};
+  function add(files){err();files=[].slice.call(files||[]).filter(function(x){return /^image\//.test(x.type)});
+    if(!files.length)return;if(imgs.length+busy+files.length>3){err('Up to 3 photos.');files=files.slice(0,Math.max(0,3-imgs.length-busy))}
+    files.forEach(function(file){busy++;paint();shrink(file).then(function(u){busy--;if(imgs.length<3)imgs.push(u);paint()},function(){busy--;paint();err('That photo could not be added. Try a screenshot instead.')})})}
+  $('fbFile').onchange=function(){add(this.files);this.value=''};
+  var dz=$('fbDrop');['dragenter','dragover'].forEach(function(t){dz.addEventListener(t,function(e){e.preventDefault();dz.classList.add('on')})});
+  ['dragleave','drop'].forEach(function(t){dz.addEventListener(t,function(e){e.preventDefault();dz.classList.remove('on')})});
+  dz.addEventListener('drop',function(e){add(e.dataTransfer.files)});
+  d.addEventListener('paste',function(e){var fs=[].slice.call((e.clipboardData||{}).files||[]);if(fs.length){e.preventDefault();add(fs)}});
+  f.onsubmit=function(e){e.preventDefault();err();
+    var t=txt.value.trim(),who=$('fbWho').checked,name=who?$('fbName').value.trim().replace(/\s+/g,' '):'';
+    if(t.length<3){err('Write a few words first.');txt.focus();return}
+    if(who&&!/^[\p{L}\p{M} .'-]{2,60}$/u.test(name)){err('Type your name in letters, or turn off "Add my name".');$('fbName').focus();return}
+    if(busy){err('Wait a moment: a photo is still being added.');return}
+    var btn=$('fbSend');btn.disabled=true;btn.lastChild.textContent='Sending…';
+    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},45000);
+    fetch(SERVER,{method:'POST',body:JSON.stringify({action:'feedback',mood:+(f.mood.value||0),topic:f.topic.value||'',text:t,name:name,imgs:imgs}),signal:ctl.signal})
+      .then(function(r){return r.json()}).then(function(r){
+        if(!r.ok)throw new Error(r.message||'Could not send. Try again.');
+        try{sessionStorage.removeItem(KEY);if(name)localStorage.setItem('acm-vote-name',name)}catch(x){}
+        $('fbDoneP').textContent=name?'Thanks, '+name.split(' ')[0]+'. Your facilitators will read it soon.':'Sent without your name. Your facilitators will read it soon.';
+        f.hidden=true;$('fbDone').hidden=false;$('fbClose').focus();
+      }).catch(function(x){err(x.name==='AbortError'||x instanceof TypeError?'Could not reach the server. Check your internet and try again.':x.message)})
+      .then(function(){clearTimeout(tm);btn.disabled=false;btn.lastChild.textContent='Send feedback'})};
+  $('fbAgain').onclick=function(){f.reset();imgs=[];paint();count();$('fbNm').classList.remove('on');$('fbWhoS').textContent='Sent without your name.';f.querySelectorAll('input').forEach(function(i){i.dataset.was=''});$('fbDone').hidden=true;f.hidden=false;txt.focus()};
+})();
 </script>
 <script src="sessions.js"></script>
 <script>
