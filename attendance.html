@@ -1657,7 +1657,7 @@ function appHero(){const me=appMe();
   $('#tbSub').textContent=BRANCH.name;$('#studentView footer .wt').hidden=true;}
 async function startApp(msg){
   appHero();
-  if(!appMe()){appCards(false);if(urlKey)return appKey(urlKey[1],urlKey[2].toUpperCase());return appSignIn(msg)}
+  if(!appMe()){appCards(false);votePublic();if(urlKey)return appKey(urlKey[1],urlKey[2].toUpperCase());return appSignIn(msg)}
   appCards(true);appCheck(msg);appHome();appProfile();
   // opened from the classroom QR with the phone camera: the code is already here
   if(CODE)appFind();
@@ -1961,9 +1961,24 @@ function vTopHTML(p,n,names){const t=vTop(p,n),max=t.length?t[0][1]:1;
   return `<ol class="vt-top">${t.map(([x,c],i)=>`<li data-x="${x}" style="--i:${i}"><span class="vt-rk">${i+1}</span><div><b class="t">${esc(vNice(p,x))}</b><small>${esc(vSpan(p,x.slice(11)))}${x===p.chosen?' · the picked time':''}</small><div class="vt-bar"><i data-w="${Math.round(c/max*100)}"></i></div>${names&&names[x]?`<div class="vt-who">${names[x].map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}</div><span class="vt-n"><b data-v="0" data-to="${c}">0</b><small>${c===1?'vote':'votes'}</small></span></li>`).join('')}</ol>`}
 function vTopRun(root){requestAnimationFrame(()=>requestAnimationFrame(()=>{root.querySelectorAll('.vt-bar i').forEach(b=>b.style.width=b.dataset.w+'%');root.querySelectorAll('.vt-n b').forEach(b=>countUp(b,+b.dataset.to,900))}))}
 let VT={sig:'',day:'',ti:-1,q:Promise.resolve(),seen:{}};
+// no sign-in needed: without the app, a student votes with their name, and this browser's random id keeps their set
+let VPUB=null,VID=store.get('acm-vote-id');
+if(!/^[a-z0-9]{16,40}$/.test(VID||'')){VID=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('acm-vote-id',VID)}
+const vPub=()=>!(appMe()&&APPD);
+const vP=()=>vPub()?VPUB:APPD.poll;
+const vSet=p=>{if(vPub())VPUB=p;else APPD.poll=p};
+const vName=()=>(($('#vtName')&&$('#vtName').value)||store.get('acm-vote-name')||'').trim().replace(/\s+/g,' ');
+const vNameOk=n=>/^[\p{L}\p{M} .'-]{2,60}$/u.test(n);
+async function votePublic(){
+  if(appMe())return;
+  const r=await stuApi({action:'pollGet',vid:VID},false);if(appMe())return;
+  VPUB=r&&r.ok?r.poll:null;
+  if(VPUB&&location.hash==='#vote'){$('#stCard').hidden=true;$('#heroLead').textContent='Pick when you can join the extra online class. No sign-in needed: just your name.';document.querySelector('#studentView .hero h1').innerHTML='Vote for a <span>time</span>'}
+  appVote();
+}
 function appVote(){
-  const box=$('#vtCard'),p=APPD&&APPD.poll;
-  if(!p||!appMe()){box.hidden=true;VT.sig='';return}
+  const box=$('#vtCard'),p=vP();
+  if(!p){box.hidden=true;VT.sig='';return}
   if(p._skew==null)p._skew=(p.now||Date.now())-Date.now();
   box.hidden=false;
   const sig=[p.id,p.closed,p.chosen].join('|');if(VT.sig!==sig){VT.sig=sig;vtBuild(box,p)}
@@ -1983,6 +1998,7 @@ function vtBuild(box,p){
       <div class="upinfo"><b>Online, ${esc(v12(ch.slice(11)))} to ${esc(v12(vHM(vMin(ch.slice(11))+p.mins)))}</b><span>${esc(niceDate(ch.slice(0,10)))} · about ${Math.round(p.mins/60)} hours</span><em>The class picked this time. Your facilitator sends the join link on WhatsApp.</em></div></div>`
     :open?`<p class="vt-lead">One more class, about ${Math.round(p.mins/60)} hours, <b>online</b>. Pick <b>every</b> time from ${esc(niceDate(first))} to ${esc(niceDate(last))} that you can join. The time most of the class can make wins.</p>
       <ol class="vt-how"><li style="--i:0"><span>1</span>Tap a day</li><li style="--i:1"><span>2</span>Slide to a start time</li><li style="--i:2"><span>3</span>Add it. Add as many as you like</li></ol>
+      ${vPub()?`<div class="field vt-name"><label for="vtName">Your name</label><input id="vtName" maxlength="60" autocomplete="name" placeholder="First and last name" value="${esc(store.get('acm-vote-name')||'')}"><div class="hint">So your facilitator knows who can come. Classmates only see the numbers.</div></div>`:''}
       <div class="vt-days" id="vtDays" role="group" aria-label="Day">${p.days.map(d=>{const off=p.blocked[d],past=!off&&!ds.includes(d),w=DAYS[vWd(d)].slice(0,3);
         return `<button type="button" class="vd${off?' off':''}${past?' past':''}" data-d="${d}" aria-pressed="false"${off||past?' aria-disabled="true"':''} title="${esc(off?off+': no extra class this day':past?'This day has passed':niceDate(d))}"><small>${w}</small><b>${+d.slice(8)}</b><em>${off?'Blocked':past?'Passed':esc(MON[+d.slice(5,7)-1])}</em><span class="vd-n"></span></button>`}).join('')}</div>
       <div class="vt-pick" id="vtPick"><div class="vt-read" aria-live="polite"><div class="vt-big"><b id="vtBig"></b><span id="vtWhen"></span></div><div class="vt-cnt"><b id="vtCnt" data-v="0">0</b><span id="vtCntL">picked this</span></div></div>
@@ -1992,27 +2008,31 @@ function vtBuild(box,p){
         <button type="button" class="btn red wide big" id="vtAdd"></button></div>
       <div class="vt-mh"><h4>Your times</h4><span class="vt-saved" id="vtSaved"></span></div><div class="vt-chips" id="vtChips"></div>`
     :`<p class="vt-lead">Voting has closed. Your facilitator will share the time soon.</p>`}
+    ${vPub()&&$('#stCard').hidden?'<p class="hint mt" style="text-align:center"><button type="button" class="linkbtn" id="vtSignIn">Using the student app? Sign in</button></p>':''}
     <div class="vt-common"><div class="vt-mh"><h4>When the class can make it</h4><span class="chip g"><b id="vtVoters" data-v="0">0</b>&nbsp;voted</span></div>
       <p class="hint">Each square is a ${Math.round(p.mins/60)}-hour class starting at that time. Darker means more classmates can make it. The red numbers are the top 3 times.${open?' Tap a square to pick it.':''}</p>
       <div id="vtMap">${vMapHTML(p)}</div><div id="vtTop"></div></div>`;
   VT.seen={};
+  const si=$('#vtSignIn');if(si){si.parentNode.remove();box.insertAdjacentElement('beforeend',si.parentNode);si.onclick=()=>{$('#stCard').hidden=false;si.parentNode.remove();$('#stCard').scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'})}}
+  const nm=$('#vtName');if(nm)nm.onchange=()=>{const n=vName();if(!vNameOk(n))return;store.set('acm-vote-name',n);const P=vP();if(P&&(P.mine||[]).length)vtSave(P.mine.slice())};
   if(open){
     $('#vtDays').onclick=e=>{const b=e.target.closest('.vd');if(!b||b.getAttribute('aria-disabled'))return;VT.day=b.dataset.d;vtPaint(true)};
     $('#vtRange').oninput=e=>{VT.ti=+e.target.value;vtPaint(true)};
-    $('#vtAdd').onclick=()=>{const x=VT.day+' '+p.times[VT.ti],P=APPD.poll,m=P.mine||[];
+    $('#vtAdd').onclick=()=>{const x=VT.day+' '+p.times[VT.ti],P=vP(),m=P.mine||[];
       if(m.includes(x))return vtSave(m.filter(y=>y!==x));
+      if(vPub()&&!vNameOk(vName())){toast('Type your name first.',true);const n=$('#vtName');n.focus();n.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'});return}
       if(!vOk(P,x))return toast('That time has passed. Pick a later one.',true);
       if(m.length>=P.max)return toast('You can pick up to '+P.max+' times. Remove one first.',true);
       if(navigator.vibrate)navigator.vibrate(15);vtSave(m.concat(x))};
-    $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)vtSave((APPD.poll.mine||[]).filter(y=>y!==b.dataset.rm))};
+    $('#vtChips').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)vtSave((vP().mine||[]).filter(y=>y!==b.dataset.rm))};
   }
-  const pick=x=>{if(!open)return;const P=APPD.poll,ti=P.times.indexOf(x.slice(11));if(!vOk(P,x)||ti<0)return;VT.day=x.slice(0,10);VT.ti=ti;vtPaint(true);
+  const pick=x=>{if(!open)return;const P=vP(),ti=P.times.indexOf(x.slice(11));if(!vOk(P,x)||ti<0)return;VT.day=x.slice(0,10);VT.ti=ti;vtPaint(true);
     const pk=$('#vtPick');pk.classList.remove('flash');void pk.offsetWidth;pk.classList.add('flash');if(pk.getBoundingClientRect().top<70)pk.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})};
   $('#vtMap').onclick=e=>{const c=e.target.closest('.vm-cell');if(c&&!c.disabled)pick(c.dataset.x)};
   $('#vtTop').onclick=e=>{const li=e.target.closest('li[data-x]');if(li)pick(li.dataset.x)};
 }
 function vtPaint(moved){
-  const p=APPD&&APPD.poll,box=$('#vtCard');if(!p||box.hidden)return;
+  const p=vP(),box=$('#vtCard');if(!p||box.hidden)return;
   const open=!p.closed,mine=p.mine||[];
   if(open&&$('#vtRange')){
     const t=p.times[VT.ti],x=VT.day+' '+t,n=p.counts[x]||0,has=mine.includes(x),ok=VT.day&&vOk(p,x);
@@ -2037,17 +2057,18 @@ function vtPaint(moved){
   const top=vTop(p,3),sig=JSON.stringify(top);if(VT.seen.top!==sig){VT.seen.top=sig;$('#vtTop').innerHTML=vTopHTML(p,3);vTopRun($('#vtTop'))}
 }
 function vtSave(next){
-  const P=APPD.poll,prev=(P.mine||[]).slice();if(!P.mine)P.mine=[];
+  const P=vP(),prev=(P.mine||[]).slice(),pub=vPub(),name=vName();if(!P.mine)P.mine=[];
+  if(pub&&vNameOk(name))store.set('acm-vote-name',name);
   // shown at once; the server's answer then replaces the counts
   prev.filter(x=>!next.includes(x)).forEach(x=>{P.counts[x]=Math.max(0,(P.counts[x]||1)-1)});next.filter(x=>!prev.includes(x)).forEach(x=>{P.counts[x]=(P.counts[x]||0)+1});
   if(!prev.length&&next.length)P.voters++;if(prev.length&&!next.length)P.voters=Math.max(0,P.voters-1);
   P.mine=next.slice();vtPaint();
   const sv=$('#vtSaved');if(sv){sv.className='vt-saved';sv.textContent='Saving…'}
   VT.q=VT.q.then(async()=>{
-    const r=await appApi({action:'appVote',poll:P.id,slots:next},false);if(r.gone)return;
+    const r=pub?await stuApi({action:'pollCast',vid:VID,name,poll:P.id,slots:next},false):await appApi({action:'appVote',poll:P.id,slots:next},false);if(r.gone)return;
     const s=$('#vtSaved');
-    if(!r.ok){toast(r.message||'Could not save. Try again.',true);if(APPD.poll===P){P.mine=prev;vtPaint()}if(s)s.textContent='';if(r.reason==='closed')appHome(true);return}
-    r.poll._skew=r.poll.now-Date.now();APPD.poll=r.poll;appVote();
+    if(!r.ok){toast(r.message||'Could not save. Try again.',true);if(vP()===P){P.mine=prev;vtPaint()}if(s)s.textContent='';if(r.reason==='closed'){pub?votePublic():appHome(true)}return}
+    r.poll._skew=r.poll.now-Date.now();vSet(r.poll);appVote();
     const s2=$('#vtSaved');if(s2){s2.className='vt-saved ok';s2.textContent=next.length?'✓ Saved':'Removed'}
   });
 }
@@ -2166,9 +2187,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.08.2';
+const APP_VERSION='2026.12.08.3';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=31;
+const SERVER_LATEST=32;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else
