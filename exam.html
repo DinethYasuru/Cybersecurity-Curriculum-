@@ -26,7 +26,7 @@ button,input,textarea{font:inherit;color:inherit}
 @keyframes pop{from{opacity:0;transform:scale(.94)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{50%{opacity:.25}}
-main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 80px}
+main{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 80px}
 .brand{display:flex;justify-content:flex-end;align-items:center;gap:clamp(10px,2vw,18px)}
 .brand svg,.brand img{height:clamp(30px,4.6vw,46px);width:auto;display:block}.brand img{border-radius:6px}.brand svg{box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .hero{margin:clamp(30px,6vw,56px) 0 clamp(18px,3vw,26px);animation:up .8s var(--ease) both}
@@ -108,7 +108,7 @@ ol.rules li small{display:block;color:var(--muted);font-size:.92rem;margin-top:2
 .count p{font:600 1.2rem 'Outfit';color:var(--muted);margin-top:22px}.count h2{font:700 1.6rem 'Outfit';color:var(--red);margin-bottom:22px;letter-spacing:.02em}
 /* the exam */
 .bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px)}
-.bar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.bar .in{max-width:1320px;padding:0 16px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .bar .tt{flex:1;min-width:0}.bar .tt b{display:block;font:700 1.02rem 'Outfit';color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sv{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}.sv i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .sv.wait i{background:#d79b00;animation:blink 1s infinite}.sv.off i{background:var(--red);animation:blink 1s infinite}.sv.off{color:var(--red)}
@@ -170,6 +170,31 @@ dialog .card{border:0;box-shadow:none;animation:none}
 .preview b{display:block;font:700 clamp(1.3rem,5vw,1.9rem)/1.25 'Outfit';color:var(--navy);margin:6px 0;min-height:1.3em;overflow-wrap:anywhere}
 .preview b.empty{color:#c8cdd8}
 .saved{display:grid;gap:8px;margin:6px 0 12px}.saved div{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px}.saved span{color:var(--muted)}.saved b{color:var(--navy);text-align:right}
+/* the whole screen: wide steps on laptops, the exam with a question panel at the side */
+.ex .exs .exh,.ex .exs .exk,.ex .exs #exH{display:none}
+@media (min-width:900px){
+  main{padding-left:clamp(24px,4vw,56px);padding-right:clamp(24px,4vw,56px)}
+  .card{padding:clamp(28px,3.4vw,48px)}
+  .card h2{font-size:clamp(1.8rem,2.6vw,2.4rem)}.card .lead{font-size:1.12rem}
+  #view>.card:not(.sure):not(.center){max-width:none}
+  form#dF{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}form#dF .field:first-child{grid-column:1/-1}form#dF>.btn,form#dF>.err{grid-column:1/-1}
+  ol.rules{grid-template-columns:1fr 1fr;column-gap:28px;row-gap:16px}
+  .facts b{font-size:3rem}.facts div{padding:20px}
+  .moods label b{font-size:2.6rem}.moods label{font-size:.95rem;padding:18px 6px 14px}
+  .sure ul{grid-template-columns:1fr 1fr;max-width:640px}.sure .big{font-size:4.6rem}
+  .cert{max-width:none}.att3 button{padding:18px 8px;font-size:1.02rem}.att3 button b{font-size:2rem}
+  .ex{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+  .ex .exs{position:sticky;top:84px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 14px 40px rgba(0,40,104,.07)}
+  .ex .exs .exh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ex .exs .exh b{font:700 1.15rem 'Outfit';color:var(--navy)}.ex .exs .exh span{font-size:.88rem;color:var(--muted)}
+  .ex .nav{flex-wrap:wrap;overflow:visible;gap:8px;padding:10px 0 14px}.ex .nav button{width:44px;height:44px}.ex .nav .sep{width:100%;height:1px;margin:2px 0}
+  .ex .exs .exk{display:flex;gap:16px;font-size:.85rem;color:var(--muted);margin:4px 0 16px}.ex .exk i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}.ex .exk .k1{background:var(--navy)}.ex .exk .k2{border:1.5px solid var(--line)}
+  .ex .exs #exH{display:flex}
+  .ex #qbox .card{min-height:calc(100vh - 140px);display:flex;flex-direction:column}.ex #qbox .qnav{margin-top:auto;padding-top:24px}
+  .q{font-size:clamp(1.5rem,2vw,1.9rem)}.q[lang=si]{font-size:clamp(1.35rem,1.8vw,1.7rem)}
+  .opts{grid-template-columns:1fr 1fr;gap:14px}.opts label{padding:18px;font-size:1.1rem}.opts label b{width:48px;height:48px;font-size:1.2rem}
+  .ta{min-height:46vh;font-size:1.12rem}
+  .bar .tt b{font-size:1.2rem}.timer{font-size:1.45rem;padding:9px 16px}
+}
 footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:30px}
 [hidden]{display:none!important}
 @media (max-width:520px){.moods{gap:5px}.moods label{padding:10px 2px 8px;font-size:.68rem;border-radius:12px}.moods label b{font-size:1.6rem}.bar .tt small{display:none}.facts b{font-size:1.6rem}}
@@ -328,6 +353,8 @@ function rulesView(resumed,again){
     '<li><div>The <b>'+i.minutes+'-minute timer</b> starts after a 10-second countdown and keeps running even if you close the page.<small class="si">තත්පර 10 ක ගණනයෙන් පසු මිනිත්තු '+i.minutes+' ක කාලය ආරම්භ වේ. පිටුව වැසුවත් කාලය දිගටම ගලා යයි.</small></div></li>'+
     '<li><div><b>Every answer saves by itself</b> as you go. Watch for the green <b>Saved</b> sign at the top.<small class="si">සෑම පිළිතුරක්ම ස්වයංක්‍රීයව සුරැකේ.</small></div></li>'+
     '<li><div>Lost your connection or your phone died? Open the assignment again and tap <b>Carry on where I stopped</b>, then type your mobile number.<small class="si">සම්බන්ධතාව නැති වුවහොත්, නැවත විවෘත කර ඔබගේ ජංගම අංකය ඇතුළත් කර නැවැත්වූ තැනින් ඉදිරියට යන්න.</small></div></li>'+
+    '<li><div><b>Switch between English and Sinhala at any time</b> with the <b>EN / සිං</b> button at the top. Your answers stay.<small class="si">ඉහළ ඇති EN / සිං බොත්තමෙන් ඕනෑම වේලාවක ඉංග්‍රීසි සහ සිංහල අතර මාරු විය හැක. ඔබගේ පිළිතුරු නොවෙනස්ව පවතී.</small></div></li>'+
+    '<li><div>For <b>written (structured) answers</b>, write in <b>any language you like</b>: English, Sinhala, or a mix of both.<small class="si">ලිඛිත (ව්‍යුහගත) ප්‍රශ්නවලට ඔබට කැමති භාෂාවකින් පිළිතුරු ලිවිය හැක: ඉංග්‍රීසි, සිංහල හෝ දෙකම මිශ්‍ර කර.</small></div></li>'+
     '<li><div>Answer in <b>your own words</b>. Work alone.<small class="si">ඔබේම වචනවලින් පිළිතුරු දෙන්න. තනිවම කරන්න.</small></div></li>'+
     '<li><div>When time is up, your answers are handed in for you. After you hand in, you <b>can\'t change them</b>. Another try needs your facilitator\'s approval.<small class="si">භාර දුන් පසු පිළිතුරු වෙනස් කළ නොහැක. නැවත උත්සාහයකට ඔබගේ උපදේශකගේ අනුමැතිය අවශ්‍යයි.</small></div></li></ol>'+
     '<label class="f">Questions in <small>you can switch any time</small></label><div class="langs" role="radiogroup">'+
@@ -382,11 +409,12 @@ function answered(){return S.exam.questions.filter(function(q){return S.ans[q.id
 function paintNav(){var n=$('nav');if(!n||!S.exam)return;var Q=S.exam.questions,h='';
   Q.forEach(function(q,i){if(i&&q.type!==Q[i-1].type)h+='<span class="sep"></span>';var a=S.ans[q.id]!=null&&String(S.ans[q.id]).trim()!=='';
     h+='<button type="button" data-i="'+i+'" class="'+(a?'a ':'')+(i===S.cur?'on ':'')+(q.id in S.pend?'p':'')+'" aria-label="Question '+(i+1)+(a?', answered':'')+'">'+(i+1)+'</button>'});
-  n.innerHTML=h;var p=$('prog');if(p)p.style.width=(answered()/Q.length*100)+'%'}
+  n.innerHTML=h;var p=$('prog');if(p)p.style.width=(answered()/Q.length*100)+'%';var c=$('exA');if(c)c.textContent=answered()+' / '+Q.length+' answered'}
 function examView(resumed){
   chrome(true);steps('');var t=S.exam.title||{};$('barT').textContent=(S.lang==='si'&&t.si?t.si:t.en)||'Final Assignment';
   if(resumed){var first=S.exam.questions.findIndex(function(q){return S.ans[q.id]==null||String(S.ans[q.id]).trim()===''});S.cur=first<0?0:first}
-  view.innerHTML='<nav class="nav" id="nav" aria-label="Questions"></nav><div class="prog"><i id="prog"></i></div><div id="qbox"></div>';
+  view.innerHTML='<div class="ex"><aside class="exs"><div class="exh"><b>Questions</b><span id="exA"></span></div><nav class="nav" id="nav" aria-label="Questions"></nav><div class="prog"><i id="prog"></i></div><div class="exk"><span><i class="k1"></i>Answered</span><span><i class="k2"></i>Not yet</span></div><button class="btn wide" id="exH" type="button">Review &amp; hand in</button></aside><div id="qbox"></div></div>';
+  $('exH').onclick=review;
   $('nav').onclick=function(e){var b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)};
   document.querySelectorAll('.lt button').forEach(function(b){b.classList.toggle('on',b.dataset.l===S.lang);b.onclick=function(){S.lang=b.dataset.l;ls('acm-exam-lang',S.lang);document.querySelectorAll('.lt button').forEach(function(o){o.classList.toggle('on',o===b)});$('barT').textContent=(S.lang==='si'&&t.si?t.si:t.en)||'Final Assignment';showQ()}});
   sv('','Saved');paintNav();showQ();clock();if(Object.keys(S.pend).length)flush();window.scrollTo(0,0)}
@@ -395,7 +423,7 @@ function showQ(){var Q=S.exam.questions,q=Q[S.cur],L=S.lang==='si'&&q.si?q.si:q.
   var h='<div class="card" style="animation:up .35s var(--ease) both"><div class="qh"><span class="n">Question '+(S.cur+1)+' of '+Q.length+'</span><span class="tag">'+(q.type==='mcq'?'Multiple choice':'Structured')+' · '+q.marks+' mark'+(q.marks===1?'':'s')+'</span></div>'+
     '<p class="q" lang="'+lg+'">'+esc(L.q).replace(/\n/g,'<br>')+'</p>';
   if(q.type==='mcq')h+='<div class="opts" role="radiogroup">'+L.o.map(function(o,j){return '<label><input type="radio" name="o" value="'+j+'"'+(String(v)===String(j)?' checked':'')+'><b>'+'ABCDEF'[j]+'</b><span lang="'+lg+'">'+esc(o)+'</span></label>'}).join('')+'</div>';
-  else h+='<textarea class="t ta" id="qa" maxlength="6000" lang="'+lg+'" placeholder="'+(lg==='si'?'ඔබගේ පිළිතුර මෙහි ලියන්න...':'Write your answer here...')+'">'+esc(v||'')+'</textarea><div class="cnt"><span>Write in English or Sinhala.</span><span id="qc"></span></div>';
+  else h+='<textarea class="t ta" id="qa" maxlength="6000" lang="'+lg+'" placeholder="'+(lg==='si'?'ඔබගේ පිළිතුර මෙහි ලියන්න...':'Write your answer here...')+'">'+esc(v||'')+'</textarea><div class="cnt"><span>'+(lg==='si'?'ඕනෑම භාෂාවකින් ලියන්න: ඉංග්‍රීසි, සිංහල හෝ දෙකම.':'Write in any language: English, Sinhala or a mix.')+'</span><span id="qc"></span></div>';
   h+='<div class="qs'+(v!=null&&!(q.id in S.pend)?' ok':'')+'" id="qs" aria-live="polite">'+(q.id in S.pend?'Saving…':v!=null&&String(v)!==''?'✓ Saved':'')+'</div>'+
     '<div class="qnav"><button class="btn ghost" id="qP"'+(S.cur?'':' disabled')+'>'+I.back+'Back</button>'+(last?'<button class="btn" id="qH">Review & hand in</button>':'<button class="btn navy" id="qN">Next'+I.go+'</button>')+'</div></div>';
   $('qbox').innerHTML=h;
