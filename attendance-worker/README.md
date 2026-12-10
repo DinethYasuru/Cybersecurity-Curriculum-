@@ -172,3 +172,10 @@ The admin's **Overview** has a **Versions** card: the page's own version (`APP_V
 
 - **Next class and reminders.** Each class's next planned days (its weekly days, minus cancelled days, plus days added ahead under Class days) show in the student app. A student can turn on reminders in the app (web push). At 18:00 Sri Lanka time the Worker queues one notification per browser for every student enrolled in a class that meets tomorrow, and sends 25 a minute. The Corner makes its own VAPID keys, so there is nothing to set up. On iPhone, reminders only work after the student adds the app to the Home Screen (iOS 16.4 or newer).
 - **Live slides codes.** When a deck starts a live class (L), it asks the Worker for a 6-letter code (it lasts 3 hours and renews every half hour while live). Laptops type it on the home page or `join.html`. A facilitator can link the presenting laptop to their class (Live QR › Live slides on this laptop); then the class's signed-in students also get a **Join live** button. Wrong codes are limited per internet address. Sign out everywhere unlinks every laptop.
+
+## Final assignment (server 36)
+
+`exam.html` (opened from the sessions page) is the final exam wizard; facilitators run it in attendance.html > **Final assignment**.
+- The questions in `src/exam-questions.js` are a **sample** (this repo is public, answers included). Upload the real set as JSON in the Final assignment tab: it is kept in the Corner database only.
+- The assignment password is set in that tab and kept as a salted hash. 3 wrong tries lock a device for 15 minutes (25 per internet address, 300 overall). Turn the password off there when the gate is no longer needed.
+- Every answer is saved as it is typed (`exam_ans`); the time runs on the server; the same mobile number carries on from any phone. Another try needs the lead's (or admin's) approval.
