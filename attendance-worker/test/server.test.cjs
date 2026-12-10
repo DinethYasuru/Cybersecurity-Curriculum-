@@ -556,10 +556,13 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
    r=await X({action:'examBegin',gate:G2,phone:'077 999 0001'});ok('exam: same number carries on (another phone)',r.ok&&r.resumed&&r.att.stage==='started'&&r.ans.q1==='0'&&r.ans.q20==='DNS finds the IP.',r);const T2=r.tok;
    r=await X({action:'examSubmit',tok:T2,ans:{q3:'2'}});ok('exam: handed in',r.ok&&r.att.stage==='submitted',r);
    r=await X({action:'examSave',tok:T1,ans:{q4:'1'}});ok('exam: no saving after hand-in',!r.ok&&r.reason==='done',r);
-   r=await X({action:'examBegin',gate:G2,phone:'0779990001'});ok('exam: number after hand-in says done',!r.ok&&r.reason==='done',r);
+   r=await X({action:'examBegin',gate:G2,phone:'0779990001'});ok('exam: number after hand-in says done (with a token for the certificate step)',!r.ok&&r.reason==='done'&&!!r.tok,r);
+   r=await X({action:'examCert',tok:T2,attend:'yes',certName:'Nimal Perera',certName2:'Nimal Pereira'});ok('exam: certificate names must match',!r.ok,r);
+   r=await X({action:'examCert',tok:T2,attend:'soon',certName:'Nimal Perera',certName2:'Nimal Perera'});ok('exam: ceremony answer needed',!r.ok,r);
+   r=await X({action:'examCert',tok:T2,attend:'yes',certName:' Nimal  Kumara Perera ',certName2:'Nimal Kumara Perera'});ok('exam: certificate details saved',r.ok&&r.att.certName==='Nimal Kumara Perera'&&r.att.ceremony==='yes'&&/20 December/.test(r.ceremonyWhen),r);
    r=await X({action:'examAgain',gate:G2,phone:'0779990001',reason:'My phone died'});ok('exam: reattempt asked',r.ok&&r.req&&r.req.status==='new',r);
    r=await call({action:'examAdmin',token:A,k:'cyber'});const at=r.ok&&r.attempts.find(x=>x.phone==='0779990001');
-   ok('exam: admin sees the attempt and MCQ score',at&&at.score===4&&at.answered===4&&r.requests.length>=1,{at,req:r.requests});
+   ok('exam: admin sees the attempt and MCQ score',at&&at.score===4&&at.certName==='Nimal Kumara Perera'&&at.ceremony==='yes'&&at.answered===4&&r.requests.length>=1,{at,req:r.requests});
    r=await call({action:'examView',token:A,k:'cyber',aid:at.aid});ok('exam: view has answers and the key',r.ok&&r.ans.q20.v==='DNS finds the IP.'&&r.exam.questions[0].a===0&&r.fb&&r.fb.mood===5,r);
    r=await call({action:'examMark',token:A,k:'cyber',aid:at.aid,marks:{q20:11}});ok('exam: marks over the max refused',!r.ok,r);
    r=await call({action:'examMark',token:A,k:'cyber',aid:at.aid,marks:{q20:6.5}});ok('exam: marked',r.ok&&r.att.marks.q20===6.5,r);

@@ -5,15 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Final Assignment · Cyber Security</title>
 <meta name="description" content="American Corner Matara Cyber Security class: the final assignment.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a1226" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=DM+Sans:wght@400;600&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#002868;--red:#BF0A30;--ink:#0b1630;--muted:#5a6478;--line:#e3e7ee;--bg:#ffffff;--card:#ffffff;--soft:#f4f6fa;--tint:rgba(0,40,104,.06);--ok:#1c7a45;--ease:cubic-bezier(.22,1,.36,1);--hi:var(--navy)}
-@media (prefers-color-scheme:dark){:root{--ink:#e8edf7;--muted:#9aa6bd;--line:#253353;--bg:#0a1226;--card:#111c36;--soft:#16223f;--tint:rgba(120,160,255,.1);--ok:#43c07a;--hi:#8fb0ff}}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font-family:'DM Sans','Noto Sans Sinhala',system-ui,sans-serif;min-height:100vh;min-height:100dvh;overflow-x:hidden}
@@ -31,7 +29,6 @@ button,input,textarea{font:inherit;color:inherit}
 main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 80px}
 .brand{display:flex;justify-content:flex-end;align-items:center;gap:clamp(10px,2vw,18px)}
 .brand svg,.brand img{height:clamp(30px,4.6vw,46px);width:auto;display:block}.brand img{border-radius:6px}.brand svg{box-shadow:0 1px 3px rgba(0,0,0,.15)}
-@media (prefers-color-scheme:dark){.brand img{background:#fff}.btn.navy{background:#2a55b5}.btn.navy:hover{background:var(--red)}}
 .hero{margin:clamp(30px,6vw,56px) 0 clamp(18px,3vw,26px);animation:up .8s var(--ease) both}
 .kicker{font:600 clamp(.8rem,1.4vw,.95rem) 'Outfit';letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
 h1{font:700 clamp(2.1rem,7vw,3.6rem)/1.02 'Outfit';color:var(--hi);letter-spacing:-.02em;margin:.25em 0 .2em}h1 span{color:var(--red)}
@@ -156,6 +153,23 @@ dialog .card{border:0;box-shadow:none;animation:none}
 .load{display:grid;place-items:center;min-height:40vh}.load i{width:40px;height:40px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--red);animation:spin .8s linear infinite}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:.95rem;z-index:60;transition:transform .4s var(--ease);max-width:calc(100vw - 32px)}
 .toast.on{transform:translate(-50%,0)}
+/* the certificate step after hand-in */
+.cert{margin-top:16px;text-align:left;border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--red),var(--navy) 50%,var(--red)) border-box}
+.cert .when{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:16px;padding:14px 16px;margin:6px 0 20px}
+.cert .when .cal{flex:none;width:58px;border-radius:12px;overflow:hidden;text-align:center;background:#fff;box-shadow:0 4px 12px rgba(0,40,104,.12)}
+.cert .when .cal i{display:block;font:700 .7rem 'Outfit';letter-spacing:.1em;color:#fff;background:var(--red);padding:3px 0;font-style:normal}.cert .when .cal b{display:block;font:700 1.6rem/1.3 'Outfit';color:var(--navy)}
+.cert .when div b{display:block;font:700 1.05rem 'Outfit';color:var(--navy)}.cert .when div span{color:var(--muted);font-size:.92rem}
+.att3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.att3 button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 .92rem 'Outfit';color:var(--ink);transition:all .2s}
+.att3 button b{font-size:1.5rem;line-height:1}
+.att3 button[aria-pressed=true]{border-color:var(--red);background:rgba(191,10,48,.06);color:var(--red);box-shadow:0 6px 16px rgba(191,10,48,.12)}
+.warn2{display:flex;gap:10px;background:rgba(215,155,0,.12);border-radius:14px;padding:12px 14px;font-size:.94rem;line-height:1.45;margin-bottom:14px}.warn2 b{color:#8a5a00}
+.match{font-size:.88rem;margin-top:6px;min-height:1.2em}.match.ok{color:var(--ok)}.match.no{color:var(--red)}
+.preview{margin:4px 0 18px;border-radius:16px;padding:18px 14px;text-align:center;background:#fffdf7;border:1px solid #eadfc3;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 7px #eadfc3}
+.preview small{display:block;font:600 .7rem 'Outfit';letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.preview b{display:block;font:700 clamp(1.3rem,5vw,1.9rem)/1.25 'Outfit';color:var(--navy);margin:6px 0;min-height:1.3em;overflow-wrap:anywhere}
+.preview b.empty{color:#c8cdd8}
+.saved{display:grid;gap:8px;margin:6px 0 12px}.saved div{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px}.saved span{color:var(--muted)}.saved b{color:var(--navy);text-align:right}
 footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:30px}
 [hidden]{display:none!important}
 @media (max-width:520px){.moods{gap:5px}.moods label{padding:10px 2px 8px;font-size:.68rem;border-radius:12px}.moods label b{font-size:1.6rem}.bar .tt small{display:none}.facts b{font-size:1.6rem}}
@@ -278,7 +292,7 @@ function detailsView(mode){
       if(r.ok){if(r.resumed)toast('Welcome back, '+r.att.name.split(' ')[0]+'. You carry on where you stopped.');return route(r)}
       if(r.reason==='gate'){S.gate='';ss('acm-exam-gate',null);return boot()}
       if(r.reason==='new')return detailsView('new'),setTimeout(function(){$('dP').value=body.phone;$('dE').textContent='No assignment was started with this number yet. Fill in your details to begin.'},0);
-      if(r.reason==='done'){S.phone=body.phone;return doneView(r)}
+      if(r.reason==='done'){S.phone=body.phone;if(r.tok){S.tok=r.tok;ls('acm-exam-tok',r.tok)}return doneView(r)}
       E.textContent=r.message})}}
 
 /* ---------- 2. feedback (a must) ---------- */
@@ -412,7 +426,8 @@ function doneView(r){S.exam=null;clearTimeout(timerT);var a=r.att||{},q=r.req,fi
     :q.status==='declined'?'<p class="note bad">Your request for another try was declined. Talk to your facilitator if you have questions.</p>':'';
   paint('<div class="card center done"><svg class="tickmk" viewBox="0 0 64 64" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="m21 33 8 8 15-17"/></svg>'+
     '<h2>'+(a.auto?'Time is up. <span>Handed in.</span>':'Handed <span>in!</span>')+'</h2><p class="lead">'+(first?'Well done, '+esc(first)+'. ':'')+'Your answers are with your facilitators'+(when?' ('+esc(when)+')':'')+'. They mark the written answers and share results in class.</p>'+
-    '<div style="text-align:left">'+reqH+'</div><p style="margin-top:22px"><a class="link" href="index.html">Back to the sessions page</a></p></div>','');
+    '<div style="text-align:left">'+reqH+'</div></div><div id="certBox"></div><p class="center" style="margin-top:18px"><a class="link" href="index.html">Back to the sessions page</a></p>','');
+  certView(r,!a.certAt);
   var A=$('aA');if(A)A.onclick=function(){var d=$('dlg');
     $('dlgBody').innerHTML='<h2>Ask for <span>another try</span></h2><p class="lead">Say what happened. Your facilitator approves or declines.</p><textarea class="t" id="aR" maxlength="300" placeholder="e.g. My phone died after question 5."></textarea><div class="row" style="margin-top:16px"><button class="btn ghost" id="aX">Cancel</button><button class="btn" id="aS"><i class="sp"></i><span>Send</span></button></div><p class="err" id="aE" role="alert"></p>';
     d.showModal();$('aR').focus();$('aX').onclick=function(){d.close()};
@@ -420,6 +435,34 @@ function doneView(r){S.exam=null;clearTimeout(timerT);var a=r.att||{},q=r.req,fi
       call({action:'examAgain',tok:S.tok,gate:S.gate,phone:S.phone||a.phone,reason:t}).then(function(x){busy($('aS'),false);if(!x.ok)return $('aE').textContent=x.message;d.close();toast('Sent. Your facilitator will look at it.');doneView(x)})}};
   var G=$('aGo');if(G)G.onclick=function(){if(!S.gate&&S.info&&S.info.gate)return gateView();busy(G,true);
     call({action:'examBegin',gate:S.gate,phone:a.phone||S.phone}).then(function(x){busy(G,false);if(x.ok)return route(x);if(x.reason==='gate'){S.gate='';ss('acm-exam-gate',null);return boot()}toast(x.message)})}}
+
+/* ---------- 8. the certificate: the ceremony, and the name exactly as it should be printed ---------- */
+var ATT={yes:['🎉','Yes, I\'ll be there'],maybe:['🤔','Not sure yet'],no:['😔','No, I can\'t']};
+function certView(r,edit){var a=r.att||{},box=$('certBox');if(!box)return;var when=r.ceremonyWhen||'Sunday 20 December 2026, 10:00 to 12:00';
+  var head='<h2>🎓 Your <span>certificate</span></h2><div class="when"><div class="cal"><i>DEC</i><b>20</b></div><div><b>Certificate awarding ceremony</b><span>'+esc(when)+' (morning)</span></div></div>';
+  if(!edit){box.innerHTML='<div class="card cert">'+head+'<div class="saved"><div><span>Coming to the ceremony</span><b>'+(ATT[a.ceremony]?ATT[a.ceremony][0]+' '+ATT[a.ceremony][1]:'-')+'</b></div><div><span>Name on the certificate</span><b>'+esc(a.certName)+'</b></div></div>'+
+    '<p class="note good">✅ Saved. Thank you! See you at the ceremony.</p><button class="link" id="cEd">Change my answers</button></div>';$('cEd').onclick=function(){certView(r,true)};return}
+  var pick=a.ceremony||'',nm=a.certName||'';
+  box.innerHTML='<div class="card cert">'+head+'<p class="lead" style="margin-bottom:14px">One last thing. Please answer both before you go.</p>'+
+    '<div class="field"><label class="f">Can you come to the ceremony?</label><div class="att3" id="cA">'+Object.keys(ATT).map(function(k){return '<button type="button" data-a="'+k+'" aria-pressed="'+(pick===k)+'"><b>'+ATT[k][0]+'</b>'+ATT[k][1]+'</button>'}).join('')+'</div></div>'+
+    '<div class="field"><label class="f" for="cN">Your name on the certificate</label>'+
+    '<div class="warn2"><span>⚠️</span><span><b>Type it carefully.</b> We print it exactly as you type it: full name, correct spelling, capital letters. Check it twice. A wrong name means a wrong certificate.</span></div>'+
+    '<input class="t" id="cN" autocomplete="name" maxlength="80" placeholder="e.g. Nimal Kumara Perera" value="'+esc(nm)+'"></div>'+
+    '<div class="field"><label class="f" for="cN2">Type your name again <small>to make sure it is right</small></label><input class="t" id="cN2" autocomplete="off" maxlength="80" placeholder="The same name again" value="'+esc(nm)+'" onpaste="return false"><div class="match" id="cM" aria-live="polite"></div></div>'+
+    '<div class="preview" aria-hidden="true"><small>This certificate is awarded to</small><b id="cP"></b><small>Cyber Security · American Corner Matara</small></div>'+
+    '<button class="btn wide" id="cS"><i class="sp"></i><span>Save</span></button><p class="err" id="cE" role="alert"></p></div>';
+  var n1=$('cN'),n2=$('cN2'),clean=function(v){return v.trim().replace(/\s+/g,' ')};
+  function upd(){var x=clean(n1.value),y=clean(n2.value),p=$('cP');p.textContent=x||'Your name here';p.className=x?'':'empty';
+    var m=$('cM');if(!y){m.textContent='';m.className='match'}else if(x===y){m.textContent='✓ Both names match';m.className='match ok'}else{m.textContent='✗ The names are not the same yet';m.className='match no'}}
+  n1.oninput=upd;n2.oninput=upd;upd();
+  $('cA').onclick=function(e){var b=e.target.closest('button');if(!b)return;pick=b.dataset.a;$('cA').querySelectorAll('button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});$('cE').textContent=''};
+  $('cS').onclick=function(){var E=$('cE'),x=clean(n1.value),y=clean(n2.value);
+    if(!pick){E.textContent='Can you come to the ceremony? Pick one.';return}
+    if(!/^[\p{L}\p{M} .'-]{3,80}$/u.test(x)){E.textContent='Type your name in letters, as it should be on the certificate.';n1.focus();return}
+    if(x!==y){E.textContent='The two names are not the same. Type it exactly the same both times.';n2.focus();return}
+    var b=$('cS');busy(b,true);call({action:'examCert',tok:S.tok,attend:pick,certName:x,certName2:y}).then(function(z){busy(b,false);
+      if(!z.ok)return E.textContent=z.message;r.att=z.att;toast('Saved. Thank you!');certView(r,false)})};
+  if(edit&&!a.certAt)setTimeout(function(){box.scrollIntoView({behavior:'smooth',block:'start'})},900)}
 
 /* the brand: US flag, Embassy seal, American Corner logo */
 function usFlag(){var W=1.9,H=1,cw=.76,ch=.5385,s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="United States flag">';

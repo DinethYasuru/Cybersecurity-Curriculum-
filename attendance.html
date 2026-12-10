@@ -2199,6 +2199,7 @@ function paneFeedback(box){
 /* the final assignment: who started, who handed in, marking the written answers, reattempts, the password and the questions */
 const EXS={d:null,err:'',view:null,loading:false,filter:''};
 async function exLoad(){const r=await adminCall({action:'examAdmin'});if(!r.ok){EXS.err=r.message||'Could not load the assignment.';return}EXS.err='';EXS.d=r}
+const EX_ATT={yes:'🎉 Coming',maybe:'🤔 Not sure',no:'😔 Not coming'};
 const exStage={feedback:['Feedback','g'],rules:['Reading guidelines','g'],started:['Writing now','x'],submitted:['Handed in','p']};
 function exSum(a,Q){const w=Q.filter(q=>q.type==='text'),m=a.marks||{},wm=w.reduce((n,q)=>n+(Number(m[q.id])||0),0),done=w.every(q=>q.id in m);return{w:wm,done,total:(Number(a.score)||0)+wm}}
 function paneExam(box){
@@ -2214,13 +2215,13 @@ function paneExam(box){
   box.innerHTML=`<div class="pane">
    <div class="card mb"><div class="card-h"><h2>${esc(D.exam.title.en||'Final assignment')}</h2>${D.cfg.on&&!D.cfg.hasPw?'<span class="chip g">Closed: no password yet</span>':D.cfg.on?'<span class="chip p">Password needed</span>':'<span class="chip x">Open to everyone</span>'}</div>
      <p class="hint">${Q.length} questions (${Q.filter(q=>q.type==='mcq').length} MCQ, ${Q.filter(q=>q.type==='text').length} structured), ${tot} marks, ${D.exam.minutes} minutes. Students open it from the sessions page. Multiple choice is marked by itself; you mark the written answers.</p>
-     <div class="kpis mt"><div class="kpi"><b>${A.length}</b><span>Started</span></div><div class="kpi"><b>${live.length}</b><span>Writing now</span></div><div class="kpi"><b>${sub.length}</b><span>Handed in</span></div><div class="kpi"><b>${marked}<i style="font-style:normal;font-size:.5em;color:var(--muted)"> / ${sub.length}</i></b><span>Fully marked</span></div></div>
+     <div class="kpis mt"><div class="kpi"><b>${A.length}</b><span>Started</span></div><div class="kpi"><b>${live.length}</b><span>Writing now</span></div><div class="kpi"><b>${sub.length}</b><span>Handed in</span></div><div class="kpi"><b>${marked}<i style="font-style:normal;font-size:.5em;color:var(--muted)"> / ${sub.length}</i></b><span>Fully marked</span></div><div class="kpi"><b>${new Set(A.filter(a=>a.ceremony==='yes').map(a=>a.phone)).size}</b><span>Coming to the ceremony${D.ceremony?' ('+esc(D.ceremony.when.replace(/,.*/,''))+')':''}</span></div></div>
      <div class="row"><button class="btn ghost small" id="exRe">Refresh</button>${A.length?'<button class="btn ghost small" id="exCsv">Download results (CSV)</button>':''}</div></div>
    ${EXS.err?`<div class="msg err mb">${esc(EXS.err)}</div>`:''}
-   ${reqs.length?`<div class="card mb"><div class="card-h"><h3>Asking for another try</h3><span class="chip x">${reqs.length}</span></div><div class="list">${reqs.map(r=>`<div class="li"><div class="l">${avatar(r.name)}<div class="nm"><b>${esc(r.name)}</b><span>${esc(r.phone)} · ${esc(niceMs(r.at))}</span><span class="fbt" style="margin:4px 0 0">“${esc(r.reason)}”</span></div></div>${lead?`<div class="row" style="flex:none"><button class="btn small red" data-rq="${r.rid}|1">Approve</button><button class="btn small ghost" data-rq="${r.rid}|0">Decline</button></div>`:''}</div>`).join('')}</div>${lead?'':'<p class="hint mt">Only the class lead or the admin can approve.</p>'}</div>`:''}
+   ${reqs.length?`<div class="card mb"><div class="card-h"><h3>Asking for another try</h3><span class="chip x">${reqs.length}</span></div><div class="list">${reqs.map(r=>`<div class="li"><div class="l">${avatar(r.name)}<div class="nm"><b>${esc(r.name)}</b><span>${esc(r.phone)} · ${esc(niceMs(r.at))}</span><span class="fbt" style="display:block;margin:4px 0 0">“${esc(r.reason)}”</span></div></div>${lead?`<div class="row" style="flex:none"><button class="btn small red" data-rq="${r.rid}|1">Approve</button><button class="btn small ghost" data-rq="${r.rid}|0">Decline</button></div>`:''}</div>`).join('')}</div>${lead?'':'<p class="hint mt">Only the class lead or the admin can approve.</p>'}</div>`:''}
    <div class="card mb"><div class="card-h"><h3>Students</h3><div class="row">${[['','All'],['started','Writing now'],['submitted','Handed in'],['unmarked','To mark']].map(([k,n])=>`<button class="btn small ${EXS.filter===k?'':'ghost'}" data-f="${k}">${n}</button>`).join('')}</div></div>
      ${!show.length?`<p class="lead">${A.length?'Nobody here.':'Nobody has started yet.'}</p>`:`<div class="list">${show.map(a=>{const s=exSum(a,Q),st=exStage[a.stage]||[a.stage,'g'];
-       return `<div class="li" style="cursor:pointer" data-v="${a.aid}"><div class="l">${avatar(a.name)}<div class="nm"><b>${esc(a.name)}${a.n>1?` <span class="chip g">try ${a.n}</span>`:''}</b><span>${esc(a.phone)} · ${esc(a.email)}</span></div></div>
+       return `<div class="li" style="cursor:pointer" data-v="${a.aid}"><div class="l">${avatar(a.name)}<div class="nm"><b>${esc(a.name)}${a.n>1?` <span class="chip g">try ${a.n}</span>`:''}</b><span>${esc(a.phone)} · ${esc(a.email)}</span>${a.certAt?`<span style="display:block">🎓 <b>${esc(a.certName)}</b> · ${EX_ATT[a.ceremony]||''}</span>`:a.stage==='submitted'?'<span class="hint" style="display:block">Certificate name not given yet</span>':''}</div></div>
          <div style="text-align:right;flex:none"><span class="chip ${st[1]}">${st[0]}${a.stage==='started'?' · '+left(a):''}${a.auto?' (time up)':''}</span><div class="hint" style="margin-top:4px">${a.answered}/${Q.length} answered${a.stage==='submitted'?` · <b>${s.total}</b>/${tot}${s.done?'':' (written not marked)'}`:''}</div></div></div>`}).join('')}</div>`}</div>
    ${lead?`<div class="card mb"><h3>Password</h3><p class="hint mb">Students type it before the assignment opens. 3 wrong tries lock a device for 15 minutes. It is kept only as a salted hash on the server.${D.cfg.hasPw?' Last set'+(D.cfg.pwBy?' by '+esc(D.cfg.pwBy):'')+(D.cfg.pwAt?', '+esc(niceMs(D.cfg.pwAt)):'')+'.':''}</p>
      <div class="row"><input id="exPw" type="text" autocomplete="off" maxlength="100" placeholder="${D.cfg.hasPw?'New password':'Set the password'}" style="flex:1 1 200px;width:auto"><button class="btn small" id="exPwB">${D.cfg.hasPw?'Change':'Set'} password</button></div>
@@ -2233,8 +2234,8 @@ function paneExam(box){
   box.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{EXS.filter=b.dataset.f;renderPane()});
   box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{EXS.view={aid:b.dataset.v};renderPane()});
   box.querySelectorAll('[data-rq]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const [rid,ok]=b.dataset.rq.split('|');const r=await adminCall({action:'examReqSet',rid,approve:ok==='1'});set(r);if(r.ok)toast(ok==='1'?'Approved. They start a new try with their number.':'Declined.')});
-  const csv=$('#exCsv');if(csv)csv.onclick=()=>{const w=Q.filter(q=>q.type==='text'),rows=[['Name','Phone','Email','Try','Status','Answered','MCQ',...w.map(q=>q.id),'Total','Out of','Handed in']];
-    A.forEach(a=>{const s=exSum(a,Q);rows.push([a.name,a.phone,a.email,a.n,(exStage[a.stage]||[a.stage])[0]+(a.auto?' (time up)':''),a.answered,a.score,...w.map(q=>a.marks&&q.id in a.marks?a.marks[q.id]:''),s.total,tot,a.submitted?niceMs(a.submitted):''])});
+  const csv=$('#exCsv');if(csv)csv.onclick=()=>{const w=Q.filter(q=>q.type==='text'),rows=[['Name','Phone','Email','Try','Status','Answered','MCQ',...w.map(q=>q.id),'Total','Out of','Handed in','Name on certificate','Ceremony']];
+    A.forEach(a=>{const s=exSum(a,Q);rows.push([a.name,a.phone,a.email,a.n,(exStage[a.stage]||[a.stage])[0]+(a.auto?' (time up)':''),a.answered,a.score,...w.map(q=>a.marks&&q.id in a.marks?a.marks[q.id]:''),s.total,tot,a.submitted?niceMs(a.submitted):'',a.certName||'',{yes:'Coming',maybe:'Not sure',no:'Not coming'}[a.ceremony]||''])});
     const t=rows.map(r=>r.map(v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
     const u=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='final-assignment-'+D.exam.id+'.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
   if(!lead)return;
@@ -2259,6 +2260,7 @@ function paneExamOne(box){
    <div class="card mb"><div class="card-h"><h2>${esc(a.name)}</h2><span class="chip ${st[1]}">${st[0]}${a.auto?' (time up)':''}</span></div>
      <p class="hint">${esc(a.phone)} · ${esc(a.email)} · try ${a.n} · ${a.lang==='si'?'Sinhala':'English'}${a.started?' · started '+esc(niceMs(a.started)):''}${a.submitted?' · handed in '+esc(niceMs(a.submitted)):''}${a.stage==='started'?' · '+timeLeft+' min left':''}</p>
      <div class="kpis mt"><div class="kpi"><b>${a.score||0}</b><span>Multiple choice</span></div><div class="kpi"><b>${wm}</b><span>Written</span></div><div class="kpi"><b>${(Number(a.score)||0)+wm}<i style="font-style:normal;font-size:.5em;color:var(--muted)"> / ${tot}</i></b><span>Total${a.markedBy?' · marked by '+esc(a.markedBy):''}</span></div></div>
+     ${a.certAt?`<div class="msg mt">🎓 Name on the certificate: <b>${esc(a.certName)}</b> · ${EX_ATT[a.ceremony]||''} to the ceremony</div>`:''}
      ${r.fb?`<div class="msg mt" style="white-space:pre-wrap">${FB_MOOD[r.fb.mood]?FB_MOOD[r.fb.mood][0]+' ':''}${esc(r.fb.text)}</div>`:''}
      ${lead?`<div class="row mt">${a.stage==='started'||a.auto?'<button class="btn small ghost" id="exT">Give 10 more minutes</button>':''}${a.stage==='submitted'?'<button class="btn small ghost" id="exAl">Allow a fresh try</button>':''}<button class="btn small danger" id="exDel">Delete this attempt</button></div>`:''}</div>
    ${!r.exam?'<div class="card"><p class="lead">This attempt is from another question set.</p></div>':Q.map((q,i)=>{const x=r.ans[q.id],v=x?x.v:'';
@@ -2360,9 +2362,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.10.1';
+const APP_VERSION='2026.12.10.2';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=36;
+const SERVER_LATEST=37;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else
