@@ -123,7 +123,7 @@ const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSav
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
 const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1 };
 // the final assignment: what a student does (public, behind the assignment password) and what facilitators do
-const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1 };
+const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1 };
 const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
 // only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt
 const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
@@ -355,7 +355,7 @@ async function serve(request, env, T) {
     // the final assignment (Cyber Security class): no account, the assignment password, then the student's own attempt token
     if (EXAM_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || (a === 'examGate' ? 'assignment password' : 'assignment');
-      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, ip }));
+      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, attend: req.attend, certName: req.certName, certName2: req.certName2, ip }));
     }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
@@ -729,6 +729,9 @@ const EXAM_GRACE = 120000;      // answers that were on their way when time ran 
 const EXAM_COUNTDOWN = 10000;   // the 10-second countdown before the questions show; the time starts after it
 const EXAM_TRIES = 3;           // wrong passwords on one device before it is locked out for 15 minutes
 const EXAM_LOCK = 900;
+// after hand-in: the certificate awarding ceremony (shown to students) and the name to print
+const EXAM_CEREMONY = { when: 'Sunday 20 December 2026, 10:00 to 12:00', date: '2026-12-20' };
+const CEREMONY = { yes: 1, no: 1, maybe: 1 };
 const okEmail = e => /^[^\s@]{1,64}@[^\s@]{1,100}\.[^\s@]{2,}$/.test(e);
 // an uploaded question set must have this shape (see exam-questions.js)
 function examCheck(s) {
@@ -1006,6 +1009,9 @@ export class Corner extends DurableObject {
     HUB_SQL.forEach(q => this.sql.exec(q));
     // setup = 'no': a starter account that has not chosen its own password yet
     if (!this.all('PRAGMA table_info(staff)').some(c => c.name === 'setup')) this.sql.exec("ALTER TABLE staff ADD COLUMN setup TEXT DEFAULT 'yes'");
+    // the certificate: the name to print and whether they come to the ceremony (added after the exam went live)
+    const exCols = this.all('PRAGMA table_info(exam_att)').map(c => c.name);
+    for (const c of ['certName', 'ceremony', 'certAt']) if (!exCols.includes(c)) this.sql.exec(`ALTER TABLE exam_att ADD COLUMN ${c} ${c === 'certAt' ? 'INTEGER DEFAULT 0' : "TEXT DEFAULT ''"}`);
     this.chgErr = chgSetupSafe(this.sql);
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -1629,7 +1635,8 @@ export class Corner extends DurableObject {
     return this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid);
   }
   examOut(a) {
-    return { n: a.n, name: a.name, phone: a.phone, email: a.email, stage: a.stage, lang: a.lang || 'en', started: a.started || 0, deadline: a.deadline || 0, submitted: a.submitted || 0, auto: !!a.auto };
+    return { n: a.n, name: a.name, phone: a.phone, email: a.email, stage: a.stage, lang: a.lang || 'en', started: a.started || 0, deadline: a.deadline || 0, submitted: a.submitted || 0, auto: !!a.auto,
+      certName: a.certName || '', ceremony: a.ceremony || '', certAt: a.certAt || 0 };
   }
   // what the student's page needs: where they are, and once the exam is open, the questions (no answers) and their answers
   examState(a, extra) {
@@ -1638,6 +1645,7 @@ export class Corner extends DurableObject {
       out.exam = { id: S.id, title: S.title || {}, minutes: Number(S.minutes), questions: S.questions.map(examPub) };
       out.ans = {}; this.all('SELECT qid, v FROM exam_ans WHERE aid = ?', a.aid).forEach(r => { out.ans[r.qid] = r.v; });
     }
+    if (a.stage === 'submitted') out.ceremonyWhen = EXAM_CEREMONY.when;
     if (a.stage === 'submitted') out.req = this.one('SELECT status, at, updated FROM exam_req WHERE exam = ? AND phone = ? ORDER BY at DESC LIMIT 1', a.exam, a.phone) || null;
     return Object.assign(out, extra || {});
   }
@@ -1679,7 +1687,7 @@ export class Corner extends DurableObject {
     let ok = null;
     if (last) {
       ok = this.one("SELECT rid FROM exam_req WHERE exam = ? AND phone = ? AND status = 'approved' ORDER BY at DESC LIMIT 1", S.id, phone);
-      if (!ok) return Object.assign(fail('done', 'You have already handed in this assignment.'), this.examState(last), { ok: false });
+      if (!ok) return Object.assign(fail('done', 'You have already handed in this assignment.'), this.examState(last), { ok: false, tok: this.examTok(last.aid) });
     }
     const name = cleanNm(q.name).slice(0, 60) || (last ? last.name : ''), email = String(q.email || '').trim().toLowerCase().slice(0, 160) || (last ? last.email : '');
     if (!q.name && !q.email && !last) return fail('new', 'No assignment was started with this number yet. Fill in your details to begin.');
@@ -1769,15 +1777,29 @@ export class Corner extends DurableObject {
     return this.examState(a);
   }
 
+  // after hand-in: will they come to the ceremony, and their name exactly as it goes on the certificate (typed twice)
+  examCert(q) {
+    const a = this.examAtt(q.tok);
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage !== 'submitted') return fail('input', 'Hand in the assignment first.');
+    const att = String(q.attend || ''), nm = cleanNm(q.certName), nm2 = cleanNm(q.certName2);
+    if (!CEREMONY[att]) return fail('input', 'Say whether you can come to the ceremony.');
+    if (!/^[\p{L}\p{M} .'-]{3,80}$/u.test(nm)) return fail('input', 'Type your name in letters, as it should be on the certificate.');
+    if (nm !== nm2) return fail('input', 'The two names are not the same. Type it exactly the same both times.');
+    // every attempt of this number carries the same certificate details
+    this.sql.exec('UPDATE exam_att SET certName = ?, ceremony = ?, certAt = ? WHERE exam = ? AND phone = ?', nm, att, Date.now(), a.exam, a.phone);
+    return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid));
+  }
+
   /* the facilitators' side */
   examAdmin() {
     const S = this.examSet(), c = this.examCfg(), now = Date.now();
     this.all("SELECT * FROM exam_att WHERE stage = 'started' AND deadline < ?", now - EXAM_GRACE).forEach(a => this.examFinish(a));
-    const att = this.all('SELECT a.aid, a.exam, a.phone, a.n, a.name, a.email, a.stage, a.lang, a.created, a.started, a.deadline, a.submitted, a.auto, a.score, a.marks, a.markedBy, a.last, ' +
+    const att = this.all('SELECT a.aid, a.exam, a.phone, a.n, a.name, a.email, a.stage, a.lang, a.created, a.started, a.deadline, a.submitted, a.auto, a.score, a.marks, a.markedBy, a.last, a.certName, a.ceremony, a.certAt, ' +
       "(SELECT COUNT(*) FROM exam_ans x WHERE x.aid = a.aid AND x.v != '') AS answered FROM exam_att a WHERE a.exam = ? ORDER BY a.created DESC LIMIT 1000", S.id);
     att.forEach(a => { try { a.marks = JSON.parse(a.marks || '{}'); } catch (e) { a.marks = {}; } });
     const old = this.all('SELECT exam, COUNT(*) AS n FROM exam_att WHERE exam != ? GROUP BY exam', S.id);
-    return { ok: true, now,
+    return { ok: true, now, ceremony: EXAM_CEREMONY,
       cfg: { on: c.on !== false, hasPw: !!c.hash, pwAt: c.at || 0, pwBy: c.by || '', src: this.prop('examQs') ? 'upload' : 'sample', qsAt: Number(this.prop('examQsAt') || 0) },
       exam: { id: S.id, title: S.title || {}, minutes: Number(S.minutes), questions: S.questions.map(q => ({ id: q.id, type: q.type, marks: Number(q.marks), topic: String(q.topic || '') })) },
       attempts: att, requests: this.all('SELECT * FROM exam_req WHERE exam = ? ORDER BY at DESC LIMIT 300', S.id), older: old };
@@ -2392,7 +2414,7 @@ export class Corner extends DurableObject {
       case 'feedbackList': return json(this.feedbackList(q));
       case 'feedbackImgs': return json(this.feedbackImgs(q));
       case 'feedbackSet': return json(this.feedbackSet(q));
-      case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain':
+      case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain': case 'examCert':
       case 'examAdmin': case 'examView': case 'examMark': case 'examReqSet': case 'examTime': case 'examAllow': case 'examDel': case 'examCfgSet': case 'examQsSet': case 'examQsGet':
         return json(this[q.op](q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
