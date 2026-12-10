@@ -94,8 +94,29 @@ a.card:hover .go svg{transform:translateX(4px)}
 .fbk .vgo{margin-top:auto;padding:13px 20px;font-size:1.05rem;background:var(--navy);box-shadow:0 10px 26px rgba(0,40,104,.28)}
 .fbk:hover .vgo{background:var(--red)}.fbk:hover .vgo svg{transform:translateX(4px)}
 .promos:has(.vote[hidden]) .fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.promos:has(.vote[hidden]) .fbk .vgo{margin:0 0 0 auto}
-@media (max-width:860px){.promos{grid-template-columns:minmax(0,1fr)}.fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.fbk>.fbx{flex:1 1 220px;min-width:0}.fbk .vgo{margin:0}}
-@media (max-width:520px){.fbk .vgo{width:100%;justify-content:center}}
+/* the final assignment: right next to the vote, password first */
+.promos.three{grid-template-columns:minmax(0,1fr) minmax(260px,300px)}
+.promos.three .fbk{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}.promos.three .fbk>.fbx{flex:1 1 260px;min-width:0}.promos.three .fbk .vgo{margin:0 0 0 auto}
+.exm{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:clamp(20px,2.4vw,28px);border-radius:22px;text-decoration:none;color:#fff;overflow:hidden;cursor:pointer;
+  background:radial-gradient(120% 90% at 100% 0,rgba(191,10,48,.55),transparent 60%),linear-gradient(160deg,#002868,#001a45);box-shadow:0 16px 44px rgba(0,40,104,.28);animation:up .8s var(--ease) .06s both;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.exm:hover,.exm:focus-visible{transform:translateY(-4px);box-shadow:0 22px 54px rgba(0,40,104,.36);outline:none}
+.exm .vtag{display:inline-flex;align-items:center;gap:8px;font:600 .8rem 'Outfit';letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--red);padding:5px 12px;border-radius:999px}
+.exm .vtag svg{width:13px;height:13px}
+.exm h3{font:700 clamp(1.35rem,2.2vw,1.65rem)/1.12 'Outfit';margin:2px 0 0}.exm h3 span{color:#ffb3c1}
+.exm p{color:rgba(255,255,255,.78);font-size:1rem;line-height:1.45}
+.exm .xf{display:flex;gap:8px;flex-wrap:wrap}.exm .xf b{font:600 .82rem 'Outfit';padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.exm .vgo{margin-top:auto;padding:13px 20px;font-size:1.05rem;background:#fff;color:var(--navy);box-shadow:0 10px 26px rgba(0,0,0,.25)}
+.exm:hover .vgo{background:var(--red);color:#fff}.exm:hover .vgo svg{transform:translateX(4px)}
+.promos:has(.vote[hidden]).three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.promos:has(.vote[hidden]).three .fbk{grid-column:auto}
+/* the assignment password */
+.xd .pw{width:100%;font:700 1.6rem 'Outfit';letter-spacing:.24em;text-align:center;color:var(--navy);padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff}
+.xd .pw:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,40,104,.12)}
+.xd .lk{width:76px;height:76px;margin:0 auto;border-radius:22px;background:#eef2f9;color:var(--navy);display:grid;place-items:center;transition:all .3s}.xd .lk svg{width:40px;height:40px}.xd .lk.x{background:#fdf0f2;color:var(--red)}
+.xd .lk.shake{animation:shake .45s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.xd .dots{display:flex;gap:8px;justify-content:center}.xd .dots i{width:12px;height:12px;border-radius:50%;background:var(--line);transition:background .3s}.xd .dots i.x{background:var(--red)}
+.xd form{text-align:center}
+@media (max-width:860px){.promos,.promos.three{grid-template-columns:minmax(0,1fr)}.exm{flex-direction:row;flex-wrap:wrap;align-items:center}.exm>.fbx{flex:1 1 220px;min-width:0}.exm .vgo{margin:0}.fbk{flex-direction:row;flex-wrap:wrap;align-items:center}.fbk>.fbx{flex:1 1 220px;min-width:0}.fbk .vgo{margin:0}}
+@media (max-width:520px){.fbk .vgo,.exm .vgo{width:100%;justify-content:center}}
 /* the feedback form */
 dialog.fbd{margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;box-shadow:0 30px 80px rgba(0,20,60,.35);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 dialog.fbd::backdrop{background:rgba(6,16,40,.55);backdrop-filter:blur(3px)}
@@ -161,13 +182,20 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     <h1>Cyber <span>Security</span></h1>
     <p class="sub">12 weeks. Pick a session to open its slides.</p>
   </header>
-  <div class="promos">
+  <div class="promos three">
   <a class="vote" id="vote" href="attendance.html#vote" hidden>
     <div><span class="vtag"><i></i>Vote now</span>
       <h3>Pick a time for an <span>extra online class</span></h3>
       <p>One more class, about 2 hours, online, between Wed 9 and Sat 19 Dec. Pick every time you can join and see where the rest of the class is. The time most of you can make wins.</p>
       <div class="vdays" id="vdays" aria-label="Days you can pick. Saturday 12 December is a rest day."></div></div>
     <div><span class="vgo">Vote now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="vnote">No sign-in. Just your name.</span></div>
+  </a>
+  <a class="exm" id="exOpen" href="exam.html" aria-haspopup="dialog">
+    <span class="vtag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Final assignment</span>
+    <div class="fbx"><h3>Open the <span>assignment</span></h3>
+      <p>Your final exam. Your facilitator gives you the password in class.</p></div>
+    <span class="xf" id="exFacts"><b>25 questions</b><b>English · සිංහල</b></span>
+    <span class="vgo">Open assignment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
   </a>
   <button type="button" class="fbk" id="fbOpen" aria-haspopup="dialog">
     <span class="vtag"><i></i>Feedback</span>
@@ -203,6 +231,16 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     <div class="done" id="fbDone" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#1c7a45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="25"/><path d="m21 33 8 8 15-17"/></svg>
       <h2>Thank you!</h2><p id="fbDoneP">Your facilitators will read it soon.</p>
       <div class="row"><button type="button" id="fbAgain">Send another</button><button type="button" class="p" id="fbClose">Close</button></div></div>
+  </dialog>
+  <dialog class="fbd xd" id="xd" aria-labelledby="xdT">
+    <form id="xdF" novalidate>
+      <div class="fh"><h2 id="xdT">Final <span>assignment</span><p>Type the password your facilitator gave you.</p></h2><button type="button" class="x" id="xdX" aria-label="Close">×</button></div>
+      <div class="lk" id="xdL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></div>
+      <input class="pw" id="xdP" type="password" autocomplete="off" maxlength="40" placeholder="••••••" aria-label="Assignment password">
+      <div class="dots" id="xdD" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button class="send" id="xdB"><i></i><span>Open the assignment</span></button>
+      <p class="ferr" id="xdE" role="alert"></p>
+    </form>
   </dialog>
   <h2>Attendance</h2>
   <div class="grid"><a class="card att" href="attendance.html"><div class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></div><h3>Check in for class</h3><p>Scan the QR on the classroom screen on Saturdays, 09:00 to 13:00. See your own attendance any time.</p><div class="meta"><span>Students and instructor</span><span class="go">Open<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></a>
@@ -283,6 +321,40 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
       }).catch(function(x){err(x.name==='AbortError'||x instanceof TypeError?'Could not reach the server. Check your internet and try again.':x.message)})
       .then(function(){clearTimeout(tm);btn.disabled=false;btn.lastChild.textContent='Send feedback'})};
   $('fbAgain').onclick=function(){f.reset();imgs=[];paint();count();$('fbNm').classList.remove('on');$('fbWhoS').textContent='Sent without your name.';f.querySelectorAll('input').forEach(function(i){i.dataset.was=''});$('fbDone').hidden=true;f.hidden=false;txt.focus()};
+})();
+</script>
+<script>
+/* the final assignment: a password first (checked on the server, which locks a device out after 3 wrong tries).
+   The pass is kept for this tab only, then exam.html opens. Without this script the link still goes to exam.html,
+   which asks for the password itself. */
+(function(){
+  var SERVER='https://cyber-attendance.dinethyasuru.workers.dev',pin='';try{pin=localStorage.getItem('att-server-pin')||''}catch(e){}
+  if(/^http:\/\/localhost:\d+$/.test(pin))SERVER=pin;
+  var $=function(id){return document.getElementById(id)},d=$('xd'),p=$('xdP'),E=$('xdE'),B=$('xdB'),info=null,DEV='';
+  try{DEV=localStorage.getItem('acm-exam-dev')||'';if(!/^[a-f0-9]{24}$/.test(DEV)){DEV=Array.from(crypto.getRandomValues(new Uint8Array(12)),function(x){return('0'+x.toString(16)).slice(-2)}).join('');localStorage.setItem('acm-exam-dev',DEV)}}catch(e){}
+  function post(b){return fetch(SERVER,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+  function dots(used){$('xdD').querySelectorAll('i').forEach(function(x,j){x.className=j<used?'x':''})}
+  function locked(m){E.textContent=m;p.disabled=true;B.disabled=true;$('xdL').classList.add('x');dots(3)}
+  var gate='';try{gate=sessionStorage.getItem('acm-exam-gate')||''}catch(e){}
+  post({action:'examInfo',dev:DEV,gate:gate}).then(function(r){if(!r.ok)return;info=r;
+    if(r.count)$('exFacts').innerHTML='<b>'+r.count+' questions</b><b>'+r.minutes+' min</b><b>English · සිංහල</b>'}).catch(function(){});
+  $('exOpen').addEventListener('click',function(e){
+    // already in (this tab), or a student carrying on: the page knows them; with no password needed, straight in
+    var tok='';try{tok=localStorage.getItem('acm-exam-tok')||''}catch(x){}
+    if(tok||(info&&(info.gated||!info.gate)))return;
+    e.preventDefault();E.textContent='';p.value='';p.disabled=false;B.disabled=false;$('xdL').classList.remove('x');dots(0);
+    if(info&&!info.open){E.textContent='The assignment is not open yet. Your facilitator will tell you when.';p.disabled=true;B.disabled=true}
+    else if(info&&info.locked)locked('Too many wrong passwords. The assignment is locked on this device for 15 minutes. Ask your facilitator for help.');
+    d.showModal();if(!p.disabled)setTimeout(function(){p.focus()},60)});
+  $('xdX').onclick=function(){d.close()};d.addEventListener('click',function(e){if(e.target===d)d.close()});
+  $('xdF').onsubmit=function(e){e.preventDefault();if(!p.value.trim()){E.textContent='Type the password.';p.focus();return}
+    B.disabled=true;B.lastChild.textContent='Checking…';E.textContent='';
+    post({action:'examGate',dev:DEV,pw:p.value}).then(function(r){
+      if(r.ok){try{sessionStorage.setItem('acm-exam-gate',r.gate)}catch(x){}B.lastChild.textContent='Opening…';location.href='exam.html';return}
+      B.disabled=false;B.lastChild.textContent='Open the assignment';p.value='';var L=$('xdL');L.classList.remove('shake');void L.offsetWidth;L.classList.add('shake');
+      if(r.reason==='locked')return locked(r.message);
+      if(r.left!=null)dots(3-r.left);E.textContent=r.message;p.focus()
+    }).catch(function(){B.disabled=false;B.lastChild.textContent='Open the assignment';E.textContent='Could not reach the server. Check your internet and try again.'})};
 })();
 </script>
 <script src="sessions.js"></script>

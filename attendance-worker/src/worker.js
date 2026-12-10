@@ -10,6 +10,7 @@
 */
 import { DurableObject } from 'cloudflare:workers';
 import server from '../../attendance-server.js';
+import EXAM_SAMPLE from './exam-questions.js';
 
 const { AttendanceCore, TABLES, SERVER_VERSION } = server;
 const BACKUPS_KEPT = 30;
@@ -120,7 +121,12 @@ const WA_HELPER = { waNext: 1, waDone: 1 };
 const FB_NOW = { accRequest: 1, accFirst: 1, areqIssue: 1, areqSet: 1, waSave: 1 };
 const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSave: 1, myAccount: 1, adminPassword: 1, branchSave: 1 };
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
-const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1 };
+const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1 };
+// the final assignment: what a student does (public, behind the assignment password) and what facilitators do
+const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1 };
+const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
+// only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt
+const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
 // one request may call only so many other objects on Cloudflare (50 on the free plan): today's numbers come in pages
 const CORNER_STATS = 20;
 const SYNC_AFTER = { register: 1, profileSave: 1, student: 1, bulk: 1, dayDelete: 1 };
@@ -345,6 +351,11 @@ async function serve(request, env, T) {
     if (a === 'feedback') {
       T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || 'feedback';
       return json(await H('feedbackAdd', { k: 'cyber', mood: req.mood, topic: req.topic, text: req.text, name: req.name, imgs: req.imgs, ip }));
+    }
+    // the final assignment (Cyber Security class): no account, the assignment password, then the student's own attempt token
+    if (EXAM_OPEN[a]) {
+      T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || (a === 'examGate' ? 'assignment password' : 'assignment');
+      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, ip }));
     }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
@@ -632,6 +643,12 @@ async function serve(request, env, T) {
       if (a === 'feedbackSet' && req.del && role !== 'owner') return json(fail('input', 'Only the class lead or the admin can delete feedback.'));
       return json(await H(a, { k, id: req.id, status: req.status, del: !!req.del, by: staff.name }));
     }
+    // the final assignment: facilitators of the Cyber Security class see and mark it; the lead (or the admin) runs it
+    if (EXAM_STAFF[a]) {
+      if (k !== 'cyber') return json(fail('input', 'The final assignment belongs to the Cyber Security class.'));
+      if (EXAM_LEAD[a] && role !== 'owner') return json(fail('input', 'Only the class lead or the admin can do this.'));
+      return json(await H(a, { aid: req.aid, rid: req.rid, approve: req.approve, marks: req.marks, add: req.add, phone: req.phone, on: req.on, password: req.password, set: req.set, sample: req.sample === true, by: staff.name }));
+    }
     // an excuse a student sent from the app: accepted, it goes into the class's excuses
     if (a === 'excuseReq') {
       const x = (await H('xreqGet', { rid: req.rid })).request;
@@ -694,14 +711,53 @@ const HUB_SQL = [
   'CREATE TABLE IF NOT EXISTS vote (poll TEXT, phone TEXT, name TEXT, slots TEXT, at INTEGER, PRIMARY KEY (poll, phone))',
   // feedback from the sessions page (no sign-in; the name is optional) and its photos, kept apart (JPEG data URLs)
   "CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT, at INTEGER, mood INTEGER, topic TEXT, text TEXT, name TEXT, imgs INTEGER, status TEXT, by TEXT)",
-  'CREATE TABLE IF NOT EXISTS feedback_img (fid INTEGER, n INTEGER, data TEXT, PRIMARY KEY (fid, n))'
+  'CREATE TABLE IF NOT EXISTS feedback_img (fid INTEGER, n INTEGER, data TEXT, PRIMARY KEY (fid, n))',
+  // the final assignment: one row per attempt (n = 1, 2... for a number), every answer as it is typed, and reattempt requests
+  'CREATE TABLE IF NOT EXISTS exam_att (aid TEXT PRIMARY KEY, exam TEXT, phone TEXT, n INTEGER, name TEXT, email TEXT, stage TEXT, lang TEXT, created INTEGER, started INTEGER, deadline INTEGER, submitted INTEGER, auto INTEGER, score REAL, marks TEXT, markedBy TEXT, fbid INTEGER, last INTEGER)',
+  'CREATE TABLE IF NOT EXISTS exam_ans (aid TEXT, qid TEXT, v TEXT, at INTEGER, PRIMARY KEY (aid, qid))',
+  'CREATE TABLE IF NOT EXISTS exam_req (rid TEXT PRIMARY KEY, exam TEXT, phone TEXT, name TEXT, reason TEXT, at INTEGER, status TEXT, by TEXT, updated INTEGER)'
 ];
-const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote'];
+const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote', 'exam_att', 'exam_req', 'exam_ans'];
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
   first: '06:00', last: '21:00', step: 30, max: 400, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
 const FB_TOPICS = ['Classes', 'Slides', 'Labs', 'The app', 'Other'];
+/* the final assignment: the question set is the sample in exam-questions.js until a facilitator uploads the real one
+   (kept in the Corner's props, never in the public repository). The password at the door is kept only as a salted hash. */
+const EXAM_GRACE = 120000;      // answers that were on their way when time ran out still count (a slow phone network)
+const EXAM_COUNTDOWN = 10000;   // the 10-second countdown before the questions show; the time starts after it
+const EXAM_TRIES = 3;           // wrong passwords on one device before it is locked out for 15 minutes
+const EXAM_LOCK = 900;
+const okEmail = e => /^[^\s@]{1,64}@[^\s@]{1,100}\.[^\s@]{2,}$/.test(e);
+// an uploaded question set must have this shape (see exam-questions.js)
+function examCheck(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return 'That is not a question file.';
+  if (!/^[\w-]{1,40}$/.test(String(s.id || ''))) return 'The set needs an id (letters, numbers, - or _).';
+  const min = Number(s.minutes);
+  if (!(min >= 5 && min <= 300)) return 'minutes must be between 5 and 300.';
+  const Q = s.questions;
+  if (!Array.isArray(Q) || !Q.length || Q.length > 100) return 'The set needs 1 to 100 questions.';
+  const seen = {}, str = (x, n) => typeof x === 'string' && x.trim() && x.length <= n;
+  for (let i = 0; i < Q.length; i++) {
+    const q = Q[i], at = 'Question ' + (i + 1) + ': ';
+    if (!q || typeof q !== 'object') return at + 'is not right.';
+    if (!/^[\w-]{1,20}$/.test(String(q.id || '')) || seen[q.id]) return at + 'needs its own id.';
+    seen[q.id] = 1;
+    if (q.type !== 'mcq' && q.type !== 'text') return at + "type must be 'mcq' or 'text'.";
+    if (!(Number(q.marks) > 0 && Number(q.marks) <= 100)) return at + 'marks must be 1 to 100.';
+    if (!q.en || !str(q.en.q, 3000)) return at + 'needs the English question (en.q).';
+    if (q.si != null && (typeof q.si !== 'object' || !str(q.si.q, 3000))) return at + 'the Sinhala part needs si.q.';
+    if (q.type === 'mcq') {
+      if (!Array.isArray(q.en.o) || q.en.o.length < 2 || q.en.o.length > 6 || !q.en.o.every(o => str(o, 600))) return at + 'needs 2 to 6 English options (en.o).';
+      if (q.si && (!Array.isArray(q.si.o) || q.si.o.length !== q.en.o.length || !q.si.o.every(o => str(o, 600)))) return at + 'needs as many Sinhala options (si.o) as English ones.';
+      if (!Number.isInteger(q.a) || q.a < 0 || q.a >= q.en.o.length) return at + 'a must be the number of the right option (0 = first).';
+    }
+  }
+  return '';
+}
+// what a student sees of a question: never the right answer or the marking guide
+const examPub = q => ({ id: q.id, type: q.type, marks: Number(q.marks), topic: String(q.topic || ''), en: { q: q.en.q, o: q.type === 'mcq' ? q.en.o : undefined }, si: q.si ? { q: q.si.q, o: q.type === 'mcq' ? q.si.o : undefined } : null });
 const pollMs = x => Date.parse(String(x).replace(' ', 'T') + ':00+05:30');
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 function pollDays(p) { const out = []; for (let t = Date.parse(p.from + 'T00:00:00Z'), e = Date.parse(p.to + 'T00:00:00Z'); t <= e && out.length < 62; t += 86400000) out.push(new Date(t).toISOString().slice(0, 10)); return out; }
@@ -830,18 +886,18 @@ const okPhoto = p => typeof p === 'string' && p.length <= 40000 && /^data:image\
 const CHG_VER = 1;
 // tables that change all the time and mean nothing (caches, backups, the log's own rows)
 // (push addresses are a browser's keys; reminders and live codes come and go, and their steps are logged as steps)
-const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
+const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|exam_ans|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
 // props that are bookkeeping, not settings
-const CHG_PROP_SKIP = "k NOT IN ('roomNet','backup','dangerBak','sver','idNext','inited','chgKey','bkAt','remindDay') AND k NOT LIKE 'ver:%' AND k NOT LIKE 'sched:%' AND k NOT LIKE 'rp:%'";
+const CHG_PROP_SKIP = "k NOT IN ('roomNet','backup','dangerBak','sver','idNext','inited','chgKey','bkAt','remindDay','examQs') AND k NOT LIKE 'ver:%' AND k NOT LIKE 'sched:%' AND k NOT LIKE 'rp:%'";
 // what is never written into the log as it is: password hashes, keys, codes and pictures
 const CHG_SECRET_COLS = { salt: 1, hash: 1, code: 1 };
-const CHG_SECRET_PROPS = { adminHash: 1, adminSalt: 1, qrKey: 1, stuSecret: 1, trusted: 1, waHash: 1, vapid: 1 };
+const CHG_SECRET_PROPS = { adminHash: 1, adminSalt: 1, qrKey: 1, stuSecret: 1, trusted: 1, waHash: 1, vapid: 1, examGate: 1 };
 const CHG_PIC_COLS = { photo: 1, logo: 1 };
 // how a row is named in the log
 const CHG_ID = {
   t_students: o => o.id, t_attendance: o => o.id + ' ' + o.date, t_excuses: o => o.id + ' ' + o.date, t_days: o => o.date, t_profiles: o => o.id,
   t_requests: o => o.rid, t_staff: o => o.id, t_log: o => o.ts + ' ' + o.action, props: o => o.k, classes: o => o.id, people: o => o.phone,
-  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid, vote: o => o.poll + ' ' + o.phone, feedback: o => String(o.id)
+  enrol: o => o.k + ' ' + o.sid, staff: o => o.id, roles: o => o.sid + ' ' + o.k, accounts: o => o.phone, areq: o => o.rid, xreq: o => o.rid, vote: o => o.poll + ' ' + o.phone, feedback: o => String(o.id), exam_att: o => o.name + ' · ' + o.phone + ' #' + o.n, exam_req: o => o.rid
 };
 const CHG_ROWS = 200;  // rows kept in detail per request; a bigger change (an SQL update of every row) is summed up after that
 // never lets a database fail to start: without triggers the log still has every step, sign-in and failed try, just not each row
@@ -1516,7 +1572,7 @@ export class Corner extends DurableObject {
     if (name && !/^[\p{L}\p{M} .'-]{2,60}$/u.test(name)) return fail('input', 'Type your name in letters, or leave it out.');
     if (imgs.length > 3) return fail('input', 'Add up to 3 photos.');
     if (imgs.some(x => !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(x) || x.length > 700000)) return fail('input', 'A photo is too big or not a picture. Try another one.');
-    if (this.over('fbip:' + String(q.ip || ''), 10, 3600) || this.over('fball', 300, 86400)) return fail('slow', 'Thanks! Many messages came in just now. Try again a little later.');
+    if ((!q.noIp && this.over('fbip:' + String(q.ip || ''), 10, 3600)) || this.over('fball', q.noIp ? 1000 : 300, 86400)) return fail('slow', 'Thanks! Many messages came in just now. Try again a little later.');
     const at = Date.now();
     this.sql.exec("INSERT INTO feedback (k, at, mood, topic, text, name, imgs, status, by) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', '')", q.k, at, mood, topic, text, name, imgs.length);
     const id = this.one('SELECT last_insert_rowid() AS id').id;
@@ -1542,6 +1598,278 @@ export class Corner extends DurableObject {
     else this.sql.exec('UPDATE feedback SET status = ?, by = ? WHERE id = ?', q.status === 'new' ? 'new' : 'read', q.by || '', id);
     return this.feedbackList(q);
   }
+
+  /* ---------- the final assignment (Cyber Security class) ----------
+     A password at the door (a salted hash, set by the lead in the Final assignment tab; 3 wrong tries lock a device
+     for 15 minutes, and an internet address or the whole Corner after many more). Then one attempt per mobile number:
+     details, feedback, guidelines, a 10-second countdown and the questions. Every answer is kept as it is typed. The time
+     runs on the server, so a closed tab or a lost connection never stops it; the number (or this phone's token) carries on.
+     A second attempt only after the lead approves a request. */
+  examSet() { let s = null; try { s = JSON.parse(this.prop('examQs') || 'null'); } catch (e) {} return s && Array.isArray(s.questions) ? s : EXAM_SAMPLE; }
+  examCfg() { let c = null; try { c = JSON.parse(this.prop('examGate') || 'null'); } catch (e) {} return c && typeof c === 'object' ? c : {}; }
+  examGateOk(t) {
+    if (this.examCfg().on === false) return true;
+    return /^[a-f0-9]{32}$/.test(String(t || '')) && !!this.kvGet('exgate:' + t);
+  }
+  examAtt(tok) {
+    const aid = /^[a-f0-9]{40}$/.test(String(tok || '')) ? this.kvGet('extok:' + tok) : null;
+    const a = aid && this.one('SELECT * FROM exam_att WHERE aid = ?', aid);
+    return a ? this.examFinish(a) : null;
+  }
+  examTok(aid) { const t = randHex(20); this.kvPut('extok:' + t, aid, 7 * 86400); return t; }
+  examMcq(a, S) {
+    const ans = {}; this.all('SELECT qid, v FROM exam_ans WHERE aid = ?', a.aid).forEach(r => { ans[r.qid] = r.v; });
+    return S.questions.filter(q => q.type === 'mcq').reduce((n, q) => n + (ans[q.id] !== undefined && ans[q.id] !== '' && Number(ans[q.id]) === q.a ? Number(q.marks) : 0), 0);
+  }
+  // time ran out (and the grace for answers on their way): the attempt is handed in as it is
+  examFinish(a) {
+    if (a.stage !== 'started' || Date.now() <= Number(a.deadline) + EXAM_GRACE) return a;
+    const S = this.examSet(), score = S.id === a.exam ? this.examMcq(a, S) : a.score;
+    this.sql.exec("UPDATE exam_att SET stage = 'submitted', submitted = ?, auto = 1, score = ? WHERE aid = ? AND stage = 'started'", Number(a.deadline), score, a.aid);
+    return this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid);
+  }
+  examOut(a) {
+    return { n: a.n, name: a.name, phone: a.phone, email: a.email, stage: a.stage, lang: a.lang || 'en', started: a.started || 0, deadline: a.deadline || 0, submitted: a.submitted || 0, auto: !!a.auto };
+  }
+  // what the student's page needs: where they are, and once the exam is open, the questions (no answers) and their answers
+  examState(a, extra) {
+    const S = this.examSet(), out = { ok: true, att: this.examOut(a), now: Date.now() };
+    if (a.stage === 'started' && S.id === a.exam) {
+      out.exam = { id: S.id, title: S.title || {}, minutes: Number(S.minutes), questions: S.questions.map(examPub) };
+      out.ans = {}; this.all('SELECT qid, v FROM exam_ans WHERE aid = ?', a.aid).forEach(r => { out.ans[r.qid] = r.v; });
+    }
+    if (a.stage === 'submitted') out.req = this.one('SELECT status, at, updated FROM exam_req WHERE exam = ? AND phone = ? ORDER BY at DESC LIMIT 1', a.exam, a.phone) || null;
+    return Object.assign(out, extra || {});
+  }
+  examInfo(q) {
+    const S = this.examSet(), c = this.examCfg(), Q = S.questions;
+    return { ok: true, gate: c.on !== false, open: c.on === false || !!c.hash, id: S.id, title: S.title || {}, minutes: Number(S.minutes),
+      mcq: Q.filter(x => x.type === 'mcq').length, text: Q.filter(x => x.type === 'text').length, count: Q.length, total: Q.reduce((n, x) => n + Number(x.marks), 0),
+      gated: this.examGateOk(q.gate), locked: Number(this.kvGet('exgf:d:' + this.examDev(q)) || 0) >= EXAM_TRIES };
+  }
+  examDev(q) { return String(q.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 40) || 'ip:' + String(q.ip || ''); }
+  examGate(q) {
+    const c = this.examCfg(), ip = String(q.ip || ''), dk = 'exgf:d:' + this.examDev(q), ik = 'exgf:ip:' + ip;
+    const gate = () => { const t = randHex(16); this.kvPut('exgate:' + t, '1', 12 * 3600); return { ok: true, gate: t }; };
+    if (c.on === false) return gate();
+    if (!c.hash) return fail('closed', 'The assignment is not open yet. Your facilitator will tell you when.');
+    const dn = Number(this.kvGet(dk) || 0), inn = Number(this.kvGet(ik) || 0), all = Number(this.kvGet('exgf') || 0);
+    const locked = Object.assign(fail('locked', 'Too many wrong passwords. The assignment is locked on this device for 15 minutes. Ask your facilitator for help.'), { left: 0 });
+    // a classroom shares one internet address, so the address gets more tries than one device; everyone together gets 300
+    if (dn >= EXAM_TRIES || inn >= 25 || all >= 300) return locked;
+    if (!sameText(hashPw(String(q.pw || '').trim().slice(0, 100), c.salt), c.hash)) {
+      this.kvPut(dk, dn + 1, EXAM_LOCK); this.kvPut(ik, inn + 1, EXAM_LOCK); this.kvPut('exgf', all + 1, EXAM_LOCK);
+      const left = EXAM_TRIES - dn - 1;
+      return left > 0 ? Object.assign(fail('wrong', 'Wrong password. ' + left + (left === 1 ? ' try' : ' tries') + ' left.'), { left }) : locked;
+    }
+    this.sql.exec('DELETE FROM kv WHERE k = ?', dk);
+    return gate();
+  }
+  // step 1: name, number and email. The same number again carries on where it stopped (any phone, after the password).
+  examBegin(q) {
+    if (!this.examGateOk(q.gate)) return fail('gate', 'Type the assignment password first.');
+    const phone = cleanPh(q.phone);
+    if (!phone) return fail('input', 'Type your mobile number, like 0771234567.');
+    // trying many numbers from one place is not a student
+    if (this.over('exb:' + String(q.ip || ''), 80, 600)) return fail('slow', 'Too many tries. Wait 10 minutes.');
+    const S = this.examSet();
+    let last = this.one('SELECT * FROM exam_att WHERE exam = ? AND phone = ? ORDER BY n DESC LIMIT 1', S.id, phone);
+    if (last) last = this.examFinish(last);
+    if (last && last.stage !== 'submitted') return this.examState(last, { tok: this.examTok(last.aid), resumed: true });
+    let ok = null;
+    if (last) {
+      ok = this.one("SELECT rid FROM exam_req WHERE exam = ? AND phone = ? AND status = 'approved' ORDER BY at DESC LIMIT 1", S.id, phone);
+      if (!ok) return Object.assign(fail('done', 'You have already handed in this assignment.'), this.examState(last), { ok: false });
+    }
+    const name = cleanNm(q.name).slice(0, 60) || (last ? last.name : ''), email = String(q.email || '').trim().toLowerCase().slice(0, 160) || (last ? last.email : '');
+    if (!q.name && !q.email && !last) return fail('new', 'No assignment was started with this number yet. Fill in your details to begin.');
+    if (!/^[\p{L}\p{M} .'-]{2,60}$/u.test(name)) return fail('input', 'Type your full name in letters.');
+    if (!okEmail(email)) return fail('input', 'Type a real email address, like name@gmail.com.');
+    if (this.over('exnew', 400, 3600)) return fail('slow', 'Many students are starting right now. Try again in a minute.');
+    const aid = randHex(10), now = Date.now();
+    if (ok) this.sql.exec("UPDATE exam_req SET status = 'used', updated = ? WHERE rid = ?", now, ok.rid);
+    // a second attempt skips the feedback (they gave it the first time)
+    this.sql.exec('INSERT INTO exam_att (aid, exam, phone, n, name, email, stage, lang, created, started, deadline, submitted, auto, score, marks, markedBy, fbid, last) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, 0, ?)',
+      aid, S.id, phone, last ? last.n + 1 : 1, name, email, last ? 'rules' : 'feedback', 'en', now, '{}', '', now);
+    return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', aid), { tok: this.examTok(aid), resumed: false, again: !!last });
+  }
+  examGet(q) { const a = this.examAtt(q.tok); return a ? this.examState(a) : fail('tok', 'Start again with your mobile number.'); }
+  // step 2: feedback is a must (it goes to the Feedback tab with their name, like the sessions page's)
+  examFeedback(q) {
+    const a = this.examAtt(q.tok);
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage !== 'feedback') return this.examState(a);
+    const mood = Math.round(Number(q.mood) || 0);
+    if (mood < 1 || mood > 5) return fail('input', 'Pick how the class went for you.');
+    const r = this.feedbackAdd({ k: 'cyber', mood, text: q.text, name: a.name, imgs: [], noIp: true });
+    if (!r.ok) return r;
+    this.sql.exec("UPDATE exam_att SET stage = 'rules', fbid = ?, last = ? WHERE aid = ?", r.id, Date.now(), a.aid);
+    return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid));
+  }
+  // steps 3 and 4 done: the time starts after the 10-second countdown
+  examStart(q) {
+    const a = this.examAtt(q.tok);
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage === 'feedback') return fail('input', 'Send your feedback first.');
+    if (a.stage !== 'rules') return this.examState(a);
+    const S = this.examSet(), lang = q.lang === 'si' ? 'si' : 'en', start = Date.now() + EXAM_COUNTDOWN;
+    if (S.id !== a.exam) return fail('input', 'The assignment changed. Start again with your mobile number.');
+    this.sql.exec("UPDATE exam_att SET stage = 'started', lang = ?, started = ?, deadline = ?, last = ? WHERE aid = ? AND stage = 'rules'", lang, start, start + Number(S.minutes) * 60000, Date.now(), a.aid);
+    return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid));
+  }
+  // answers as they are typed: { q3: '2', q20: 'text' } (an empty string clears one)
+  examSaveAns(a, ans) {
+    const S = this.examSet(), byId = {}; S.questions.forEach(x => { byId[x.id] = x; });
+    if (!ans || typeof ans !== 'object' || Array.isArray(ans)) return fail('input', 'Nothing to save.');
+    const keys = Object.keys(ans);
+    if (keys.length > S.questions.length) return fail('input', 'Too many answers.');
+    const now = Date.now(), saved = [];
+    for (const id of keys) {
+      const x = byId[id]; if (!x) continue;
+      let v = ans[id] == null ? '' : String(ans[id]);
+      if (x.type === 'mcq') { if (v !== '' && !(/^\d$/.test(v) && Number(v) < x.en.o.length)) continue; }
+      else v = v.replace(/\r\n?/g, '\n').slice(0, 6000);
+      this.sql.exec('INSERT INTO exam_ans (aid, qid, v, at) VALUES (?, ?, ?, ?) ON CONFLICT(aid, qid) DO UPDATE SET v = excluded.v, at = excluded.at', a.aid, id, v, now);
+      saved.push(id);
+    }
+    this.sql.exec('UPDATE exam_att SET last = ? WHERE aid = ?', now, a.aid);
+    return { ok: true, saved };
+  }
+  examSave(q) {
+    const a = this.examAtt(q.tok);
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage === 'submitted') return Object.assign(fail('done', a.auto ? 'Time is up. Your answers were handed in.' : 'You have already handed in this assignment.'), { att: this.examOut(a) });
+    if (a.stage !== 'started') return fail('input', 'The assignment has not started yet.');
+    if (this.over('exs:' + a.aid, 600, 600)) return fail('slow', 'Saving too often. Wait a moment.');
+    return Object.assign(this.examSaveAns(a, q.ans), { now: Date.now(), deadline: a.deadline });
+  }
+  examSubmit(q) {
+    const a = this.examAtt(q.tok);
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage === 'submitted') return this.examState(a);
+    if (a.stage !== 'started') return fail('input', 'The assignment has not started yet.');
+    if (q.ans) { const r = this.examSaveAns(a, q.ans); if (!r.ok) return r; }
+    const S = this.examSet(), now = Date.now();
+    this.sql.exec("UPDATE exam_att SET stage = 'submitted', submitted = ?, auto = ?, score = ?, last = ? WHERE aid = ?", Math.max(Number(a.started), Math.min(now, Number(a.deadline))), now > Number(a.deadline) ? 1 : 0, this.examMcq(a, S), now, a.aid);
+    return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid));
+  }
+  // a second try: the student asks with a reason, the lead approves or declines in the Final assignment tab
+  examAgain(q) {
+    let a = this.examAtt(q.tok);
+    if (!a && this.examGateOk(q.gate) && cleanPh(q.phone)) a = this.one("SELECT * FROM exam_att WHERE exam = ? AND phone = ? AND stage = 'submitted' ORDER BY n DESC LIMIT 1", this.examSet().id, cleanPh(q.phone));
+    if (!a) return fail('tok', 'Start again with your mobile number.');
+    if (a.stage !== 'submitted') return fail('input', 'Hand in this attempt first.');
+    const reason = cleanNm(q.reason).slice(0, 300);
+    if (reason.length < 5) return fail('input', 'Say why in a few words.');
+    if (this.over('exr:' + a.phone, 5, 86400)) return fail('slow', 'You have asked many times today. Talk to your facilitator.');
+    const open = this.one("SELECT rid FROM exam_req WHERE exam = ? AND phone = ? AND status IN ('new', 'approved')", a.exam, a.phone);
+    const now = Date.now();
+    if (open) this.sql.exec('UPDATE exam_req SET reason = ?, updated = ? WHERE rid = ?', reason, now, open.rid);
+    else this.sql.exec("INSERT INTO exam_req VALUES (?, ?, ?, ?, ?, ?, 'new', '', ?)", randHex(6), a.exam, a.phone, a.name, reason, now, now);
+    return this.examState(a);
+  }
+
+  /* the facilitators' side */
+  examAdmin() {
+    const S = this.examSet(), c = this.examCfg(), now = Date.now();
+    this.all("SELECT * FROM exam_att WHERE stage = 'started' AND deadline < ?", now - EXAM_GRACE).forEach(a => this.examFinish(a));
+    const att = this.all('SELECT a.aid, a.exam, a.phone, a.n, a.name, a.email, a.stage, a.lang, a.created, a.started, a.deadline, a.submitted, a.auto, a.score, a.marks, a.markedBy, a.last, ' +
+      "(SELECT COUNT(*) FROM exam_ans x WHERE x.aid = a.aid AND x.v != '') AS answered FROM exam_att a WHERE a.exam = ? ORDER BY a.created DESC LIMIT 1000", S.id);
+    att.forEach(a => { try { a.marks = JSON.parse(a.marks || '{}'); } catch (e) { a.marks = {}; } });
+    const old = this.all('SELECT exam, COUNT(*) AS n FROM exam_att WHERE exam != ? GROUP BY exam', S.id);
+    return { ok: true, now,
+      cfg: { on: c.on !== false, hasPw: !!c.hash, pwAt: c.at || 0, pwBy: c.by || '', src: this.prop('examQs') ? 'upload' : 'sample', qsAt: Number(this.prop('examQsAt') || 0) },
+      exam: { id: S.id, title: S.title || {}, minutes: Number(S.minutes), questions: S.questions.map(q => ({ id: q.id, type: q.type, marks: Number(q.marks), topic: String(q.topic || '') })) },
+      attempts: att, requests: this.all('SELECT * FROM exam_req WHERE exam = ? ORDER BY at DESC LIMIT 300', S.id), older: old };
+  }
+  examView(q) {
+    let a = this.one('SELECT * FROM exam_att WHERE aid = ?', String(q.aid || ''));
+    if (!a) return fail('input', 'That attempt is gone.');
+    a = this.examFinish(a);
+    const S = this.examSet(), ans = {};
+    this.all('SELECT qid, v, at FROM exam_ans WHERE aid = ?', a.aid).forEach(r => { ans[r.qid] = { v: r.v, at: r.at }; });
+    let marks = {}; try { marks = JSON.parse(a.marks || '{}'); } catch (e) {}
+    const fb = a.fbid ? this.one('SELECT mood, text FROM feedback WHERE id = ?', a.fbid) : null;
+    return { ok: true, att: Object.assign(this.examOut(a), { aid: a.aid, score: a.score, marks, markedBy: a.markedBy, created: a.created, last: a.last }), ans, fb,
+      exam: S.id === a.exam ? { id: S.id, questions: S.questions } : null, now: Date.now() };
+  }
+  examMark(q) {
+    const a = this.one('SELECT * FROM exam_att WHERE aid = ?', String(q.aid || ''));
+    if (!a) return fail('input', 'That attempt is gone.');
+    const S = this.examSet(); if (S.id !== a.exam) return fail('input', 'This attempt is from another question set.');
+    let marks = {}; try { marks = JSON.parse(a.marks || '{}'); } catch (e) {}
+    const m = q.marks && typeof q.marks === 'object' ? q.marks : {};
+    for (const x of S.questions.filter(x => x.type === 'text')) {
+      if (!(x.id in m)) continue;
+      if (m[x.id] === '' || m[x.id] == null) { delete marks[x.id]; continue; }
+      const n = Math.round(Number(m[x.id]) * 2) / 2;
+      if (!(n >= 0 && n <= Number(x.marks))) return fail('input', 'Marks for ' + x.id + ' must be 0 to ' + x.marks + '.');
+      marks[x.id] = n;
+    }
+    this.sql.exec('UPDATE exam_att SET marks = ?, markedBy = ? WHERE aid = ?', JSON.stringify(marks), String(q.by || '').slice(0, 60), a.aid);
+    return this.examView({ aid: a.aid });
+  }
+  examReqSet(q) {
+    const r = this.one('SELECT * FROM exam_req WHERE rid = ?', String(q.rid || ''));
+    if (!r) return fail('input', 'That request is gone.');
+    if (r.status !== 'new' && r.status !== 'approved') return fail('input', 'That request was already used or declined.');
+    this.sql.exec('UPDATE exam_req SET status = ?, by = ?, updated = ? WHERE rid = ?', q.approve ? 'approved' : 'declined', String(q.by || '').slice(0, 60), Date.now(), r.rid);
+    return this.examAdmin();
+  }
+  // a fresh attempt without a request (the student asked in person)
+  examAllow(q) {
+    const S = this.examSet(), phone = cleanPh(q.phone);
+    const a = phone && this.one("SELECT * FROM exam_att WHERE exam = ? AND phone = ? ORDER BY n DESC LIMIT 1", S.id, phone);
+    if (!a) return fail('input', 'Nobody started the assignment with that number.');
+    if (this.examFinish(a).stage !== 'submitted') return fail('input', 'They have not handed in yet: they can carry on with their number.');
+    const now = Date.now(), open = this.one("SELECT rid FROM exam_req WHERE exam = ? AND phone = ? AND status IN ('new', 'approved')", S.id, phone);
+    if (open) this.sql.exec("UPDATE exam_req SET status = 'approved', by = ?, updated = ? WHERE rid = ?", String(q.by || '').slice(0, 60), now, open.rid);
+    else this.sql.exec("INSERT INTO exam_req VALUES (?, ?, ?, ?, 'Allowed by a facilitator', ?, 'approved', ?, ?)", randHex(6), S.id, phone, a.name, now, String(q.by || '').slice(0, 60), now);
+    return this.examAdmin();
+  }
+  // more time for one student (a power cut, a phone that died): also reopens an attempt that time closed
+  examTime(q) {
+    const a = this.one('SELECT * FROM exam_att WHERE aid = ?', String(q.aid || ''));
+    const add = Math.round(Number(q.add) || 0);
+    if (!a) return fail('input', 'That attempt is gone.');
+    if (!(add >= 1 && add <= 240)) return fail('input', 'Add 1 to 240 minutes.');
+    if (a.stage !== 'started' && !(a.stage === 'submitted' && a.auto)) return fail('input', a.stage === 'submitted' ? 'They handed it in themselves. Approve a fresh attempt instead.' : 'Their time has not started yet.');
+    const from = Math.max(Number(a.deadline), Date.now());
+    this.sql.exec("UPDATE exam_att SET stage = 'started', submitted = 0, auto = 0, deadline = ? WHERE aid = ?", from + add * 60000, a.aid);
+    return this.examView({ aid: a.aid });
+  }
+  examDel(q) {
+    const a = this.one('SELECT aid FROM exam_att WHERE aid = ?', String(q.aid || ''));
+    if (!a) return fail('input', 'That attempt is gone.');
+    this.sql.exec('DELETE FROM exam_ans WHERE aid = ?', a.aid); this.sql.exec('DELETE FROM exam_att WHERE aid = ?', a.aid);
+    return this.examAdmin();
+  }
+  examCfgSet(q) {
+    const c = this.examCfg();
+    if (q.password != null && q.password !== '') {
+      const pw = String(q.password).trim();
+      if (pw.length < 4 || pw.length > 100) return fail('input', 'The password needs 4 to 100 characters.');
+      c.salt = randHex(16); c.hash = hashPw(pw, c.salt); c.at = Date.now(); c.by = String(q.by || '').slice(0, 60);
+      // a new password: every device that was locked out may try again
+      this.sql.exec("DELETE FROM kv WHERE k LIKE 'exgf%'");
+    }
+    if (q.on != null) c.on = !!q.on;
+    this.prop('examGate', JSON.stringify(c));
+    return this.examAdmin();
+  }
+  examQsSet(q) {
+    if (q.sample) { this.sql.exec("DELETE FROM props WHERE k IN ('examQs', 'examQsAt')"); return this.examAdmin(); }
+    const bad = examCheck(q.set);
+    if (bad) return fail('input', bad);
+    const S = q.set, keep = { id: String(S.id), title: S.title && typeof S.title === 'object' ? { en: String(S.title.en || '').slice(0, 200), si: String(S.title.si || '').slice(0, 200) } : {}, minutes: Number(S.minutes),
+      questions: S.questions.map(x => { const o = { id: String(x.id), type: x.type, marks: Number(x.marks), topic: String(x.topic || '').slice(0, 60), en: { q: x.en.q } };
+        if (x.type === 'mcq') { o.en.o = x.en.o.map(String); o.a = x.a; } else o.en.guide = String(x.en.guide || '').slice(0, 3000);
+        if (x.si) { o.si = { q: x.si.q }; if (x.type === 'mcq') o.si.o = x.si.o.map(String); }
+        return o; }) };
+    this.prop('examQs', JSON.stringify(keep)); this.prop('examQsAt', String(Date.now()));
+    return this.examAdmin();
+  }
+  examQsGet() { return { ok: true, set: this.examSet() }; }
   xreqAdd(q) {
     const now = Date.now();
     if (this.over('xr:' + q.phone, 10, 86400)) return fail('slow', 'You sent many excuses today. Talk to your facilitator.');
@@ -2064,6 +2392,9 @@ export class Corner extends DurableObject {
       case 'feedbackList': return json(this.feedbackList(q));
       case 'feedbackImgs': return json(this.feedbackImgs(q));
       case 'feedbackSet': return json(this.feedbackSet(q));
+      case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain':
+      case 'examAdmin': case 'examView': case 'examMark': case 'examReqSet': case 'examTime': case 'examAllow': case 'examDel': case 'examCfgSet': case 'examQsSet': case 'examQsGet':
+        return json(this[q.op](q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
       case 'xreqFor': return json({ requests: this.all('SELECT * FROM xreq WHERE k = ? AND (status = ? OR updated > ?) ORDER BY at DESC LIMIT 200', q.k, 'new', Date.now() - 30 * 86400000) });
       case 'xreqGet': return json({ request: this.one('SELECT * FROM xreq WHERE rid = ?', String(q.rid || '')) });
