@@ -27,16 +27,13 @@
   </ol>
   <div class="row"><button class="btn" id="startBtn" type="button">Start &rarr;</button></div>
 </div>
-<div class="step" id="s-verify" hidden>
+<div class="step" id="s-pick" hidden>
   <span class="eyebrow">Before you begin</span>
-  <h1>Verify your spot</h1>
-  <p class="lead" style="max-width:52ch">This is your <b>final exam</b>. First, type the mobile number you used for the <b>mock exam</b>, so we can check you off the list.</p>
-  <form id="verifyForm" autocomplete="off">
-    <label for="phoneIn">Mobile number</label>
-    <input id="phoneIn" type="tel" inputmode="numeric" maxlength="15" placeholder="07XXXXXXXX" autocomplete="off" spellcheck="false" required>
-    <div class="row"><button class="btn" type="submit" id="verifyBtn">Verify &rarr;</button></div>
-    <p class="msg" id="verifyMsg"></p>
-  </form>
+  <h1>Find your name</h1>
+  <p class="lead" style="max-width:52ch">This is your <b>final exam</b>. Tap your name from the list of students who finished the <b>mock exam</b>.</p>
+  <input id="nameSearch" type="search" placeholder="Search your name&hellip;" autocomplete="off" spellcheck="false">
+  <div class="namelist" id="nameList" aria-live="polite"></div>
+  <p class="msg" id="pickMsg"></p>
 </div>
 <div class="step" id="s-cert" hidden>
   <span class="eyebrow">You&rsquo;re on the list</span>
@@ -80,7 +77,7 @@
 </section>
 <aside class="side"><span class="num">01</span><span class="em">&#128272;</span></aside>
 </main>
-<footer>Cyber Security Test &middot; your number is checked only against the class list at American Corner Matara &middot; <a id="reset">restart</a></footer>
+<footer>Cyber Security Test &middot; the name list comes from the class records at American Corner Matara &middot; <a id="reset">restart</a></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -93,23 +90,37 @@
       .then(function(r){return r.json();}).then(function(r){clearTimeout(t);return r;},
       function(){clearTimeout(t);return{ok:false,reason:'net',message:'Could not reach the server. Check your internet and try again.'};});}
   function busy(b,on){b.disabled=on;b.style.opacity=on?'.6':'';}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   // the entry funnel shows one clean step at a time (hide the others so none stack as a dimmed 'past' block)
-  var FUNNEL=['s-intro','s-verify','s-cert','s-login'];
+  var FUNNEL=['s-intro','s-pick','s-cert','s-login'];
   function step(toId){FUNNEL.forEach(function(id){var e=$(id);if(e&&id!==toId){e.hidden=true;e.classList.remove('past');}});CQ.show(toId);}
 
-  $('startBtn').addEventListener('click',function(){step('s-verify');});
-
-  // step 1: verify the mobile number used for the mock exam
-  $('verifyForm').addEventListener('submit',function(e){
-    e.preventDefault();
-    var ph=$('phoneIn').value.trim(),btn=$('verifyBtn'),msg=$('verifyMsg');
-    if(!ph){return;}
-    msg.className='msg';msg.textContent='Checking…';busy(btn,true);
-    api({action:'cqVerify',phone:ph}).then(function(r){
-      busy(btn,false);
-      if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That number was not found. Please check it and try again.';return;}
+  // step 1: pick your name from the list of students who finished the mock exam
+  var STUDENTS=null,listed=false;
+  function renderList(filter){
+    var box=$('nameList'),f=(filter||'').trim().toLowerCase();
+    if(!STUDENTS){box.innerHTML='<p class="nl-note">Loading the list&hellip;</p>';return;}
+    var rows=STUDENTS.filter(function(s){return !f||s.name.toLowerCase().indexOf(f)>=0;});
+    if(!rows.length){box.innerHTML='<p class="nl-note">'+(STUDENTS.length?'No name matches that. Try fewer letters, or ask your facilitator.':'No one has finished the mock exam yet.')+'</p>';return;}
+    box.innerHTML=rows.map(function(s){return '<button type="button" class="namebtn" data-id="'+esc(s.id)+'">'+esc(s.name)+'</button>';}).join('');
+  }
+  function loadList(){
+    if(listed)return;listed=true;renderList('');
+    api({action:'cqList'}).then(function(r){
+      if(!r||!r.ok){listed=false;$('nameList').innerHTML='<p class="nl-note bad">'+esc((r&&r.message)||'Could not load the list. Check your internet and try again.')+'</p>';return;}
+      STUDENTS=r.students||[];renderList($('nameSearch').value);
+    });
+  }
+  $('startBtn').addEventListener('click',function(){step('s-pick');loadList();});
+  $('nameSearch').addEventListener('input',function(){renderList(this.value);});
+  $('nameList').addEventListener('click',function(e){
+    var b=e.target.closest('.namebtn');if(!b)return;
+    var id=b.getAttribute('data-id'),msg=$('pickMsg');
+    msg.className='msg';msg.textContent='Checking…';
+    api({action:'cqPick',id:id}).then(function(r){
+      if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That name is no longer on the list. Please pick again.';listed=false;loadList();return;}
       msg.textContent='';
-      CQ.S.phone=ph;CQ.S.cert=r.certName||r.name||'';CQ.save();
+      CQ.S.cid=id;CQ.S.cert=r.certName||r.name||'';CQ.save();
       $('cName').textContent=r.name||'';
       $('certIn').value=r.certName||r.name||'';
       $('cWhen').textContent=r.ceremonyWhen||'';
@@ -126,7 +137,7 @@
     if(nm.length<3){msg.className='msg bad';msg.textContent='Type your name as it should be on the certificate.';return;}
     if(!att){msg.className='msg bad';msg.textContent='Please say whether you can come to the ceremony.';return;}
     msg.className='msg';msg.textContent='Saving…';busy(btn,true);
-    api({action:'cqCeremony',phone:CQ.S.phone||'',attend:att,certName:nm}).then(function(r){
+    api({action:'cqCeremony',id:CQ.S.cid||'',attend:att,certName:nm}).then(function(r){
       busy(btn,false);
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'Could not save. Please try again.';return;}
       msg.textContent='';CQ.S.cert=nm;CQ.save();step('s-login');
