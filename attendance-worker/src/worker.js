@@ -121,12 +121,12 @@ const WA_HELPER = { waNext: 1, waDone: 1 };
 const FB_NOW = { accRequest: 1, accFirst: 1, areqIssue: 1, areqSet: 1, waSave: 1 };
 const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSave: 1, myAccount: 1, adminPassword: 1, branchSave: 1 };
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
-const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1 };
+const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1, cqAdmin: 1 };
 // the final assignment: what a student does (public, behind the assignment password) and what facilitators do
-const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1, cqList: 1, cqPick: 1, cqCeremony: 1 };
-const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
-// only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt
-const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
+const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1, cqList: 1, cqPick: 1, cqCeremony: 1, cqSave: 1, cqLoad: 1 };
+const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1, cqAdmin: 1, cqReset: 1, cqSet: 1 };
+// only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt, CyberQuest controls
+const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1, cqReset: 1, cqSet: 1 };
 // one request may call only so many other objects on Cloudflare (50 on the free plan): today's numbers come in pages
 const CORNER_STATS = 20;
 const SYNC_AFTER = { register: 1, profileSave: 1, student: 1, bulk: 1, dayDelete: 1 };
@@ -355,7 +355,7 @@ async function serve(request, env, T) {
     // the final assignment (Cyber Security class): no account, the assignment password, then the student's own attempt token
     if (EXAM_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || (a === 'examGate' ? 'assignment password' : 'assignment');
-      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, attend: req.attend, certName: req.certName, certName2: req.certName2, id: req.id, ip }));
+      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, attend: req.attend, certName: req.certName, certName2: req.certName2, id: req.id, state: req.state, ip }));
     }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
@@ -647,7 +647,7 @@ async function serve(request, env, T) {
     if (EXAM_STAFF[a]) {
       if (k !== 'cyber') return json(fail('input', 'The final assignment belongs to the Cyber Security class.'));
       if (EXAM_LEAD[a] && role !== 'owner') return json(fail('input', 'Only the class lead or the admin can do this.'));
-      return json(await H(a, { aid: req.aid, rid: req.rid, approve: req.approve, marks: req.marks, add: req.add, phone: req.phone, on: req.on, password: req.password, set: req.set, sample: req.sample === true, by: staff.name }));
+      return json(await H(a, { aid: req.aid, rid: req.rid, approve: req.approve, marks: req.marks, add: req.add, phone: req.phone, on: req.on, password: req.password, set: req.set, sample: req.sample === true, level: req.level, done: !!req.done, by: staff.name }));
     }
     // an excuse a student sent from the app: accepted, it goes into the class's excuses
     if (a === 'excuseReq') {
@@ -715,9 +715,12 @@ const HUB_SQL = [
   // the final assignment: one row per attempt (n = 1, 2... for a number), every answer as it is typed, and reattempt requests
   'CREATE TABLE IF NOT EXISTS exam_att (aid TEXT PRIMARY KEY, exam TEXT, phone TEXT, n INTEGER, name TEXT, email TEXT, stage TEXT, lang TEXT, created INTEGER, started INTEGER, deadline INTEGER, submitted INTEGER, auto INTEGER, score REAL, marks TEXT, markedBy TEXT, fbid INTEGER, last INTEGER)',
   'CREATE TABLE IF NOT EXISTS exam_ans (aid TEXT, qid TEXT, v TEXT, at INTEGER, PRIMARY KEY (aid, qid))',
-  'CREATE TABLE IF NOT EXISTS exam_req (rid TEXT PRIMARY KEY, exam TEXT, phone TEXT, name TEXT, reason TEXT, at INTEGER, status TEXT, by TEXT, updated INTEGER)'
+  'CREATE TABLE IF NOT EXISTS exam_req (rid TEXT PRIMARY KEY, exam TEXT, phone TEXT, name TEXT, reason TEXT, at INTEGER, status TEXT, by TEXT, updated INTEGER)',
+  // CyberQuest (the real final exam): one row per student (keyed to the picked mock-exam attempt), the whole run saved
+  // so staff can see who worked/attempted and the student can carry on from any device. state = the client's JSON blob.
+  'CREATE TABLE IF NOT EXISTS cq_prog (aid TEXT PRIMARY KEY, exam TEXT, started INTEGER, last INTEGER, level INTEGER, finished INTEGER, status TEXT, state TEXT)'
 ];
-const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote', 'exam_att', 'exam_req', 'exam_ans'];
+const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote', 'exam_att', 'exam_req', 'exam_ans', 'cq_prog'];
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
@@ -889,7 +892,7 @@ const okPhoto = p => typeof p === 'string' && p.length <= 40000 && /^data:image\
 const CHG_VER = 1;
 // tables that change all the time and mean nothing (caches, backups, the log's own rows)
 // (push addresses are a browser's keys; reminders and live codes come and go, and their steps are logged as steps)
-const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|exam_ans|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
+const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|exam_ans|cq_prog|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
 // props that are bookkeeping, not settings
 const CHG_PROP_SKIP = "k NOT IN ('roomNet','backup','dangerBak','sver','idNext','inited','chgKey','bkAt','remindDay','examQs') AND k NOT LIKE 'ver:%' AND k NOT LIKE 'sched:%' AND k NOT LIKE 'rp:%'";
 // what is never written into the log as it is: password hashes, keys, codes and pictures
@@ -1823,7 +1826,90 @@ export class Corner extends DurableObject {
     return { ok: true, certName: nm, ceremony: att };
   }
 
+  /* CyberQuest (the real final exam): the student's run, saved on the server so it carries across devices and
+     facilitators can see who worked. Keyed to the picked mock-exam attempt (aid); the public page sends `id`. */
+  cqSave(q) {
+    if (this.over('cqs:' + String(q.ip || ''), 600, 600)) return fail('slow', 'Too many saves. Wait a little.');
+    const a = this.cqAtt(q.id);
+    if (!a) return fail('nomock', 'That name is no longer on the list. Please pick again.');
+    const st = q.state && typeof q.state === 'object' && !Array.isArray(q.state) ? q.state : null;
+    if (!st) return fail('input', 'Nothing to save.');
+    let blob = ''; try { blob = JSON.stringify(st); } catch (e) { return fail('input', 'Could not save.'); }
+    if (blob.length > 20000) return fail('input', 'Too much to save.');
+    const now = Date.now();
+    const keys = Array.isArray(st.keys) ? st.keys.filter(x => x) : [];
+    const level = Math.max(0, Math.min(6, Number(st.level) || keys.length || 0));
+    const fin = Number(st.finishedAt) || 0;
+    const status = fin || level >= 6 ? 'done' : 'started';
+    const cur = this.one('SELECT started FROM cq_prog WHERE aid = ?', a.aid);
+    if (cur) this.sql.exec('UPDATE cq_prog SET exam = ?, last = ?, level = ?, finished = ?, status = ?, state = ? WHERE aid = ?',
+      a.exam, now, level, fin, status, blob, a.aid);
+    else this.sql.exec('INSERT INTO cq_prog (aid, exam, started, last, level, finished, status, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      a.aid, a.exam, now, now, level, fin, status, blob);
+    return { ok: true };
+  }
+  cqLoad(q) {
+    const a = this.cqAtt(q.id);
+    if (!a) return fail('nomock', 'That name is no longer on the list. Please pick again.');
+    const r = this.one('SELECT state, level, started, last, finished, status FROM cq_prog WHERE aid = ?', a.aid);
+    if (!r) return { ok: true, found: false };
+    let state = null; try { state = JSON.parse(r.state || 'null'); } catch (e) {}
+    return { ok: true, found: !!state, state, level: r.level, started: r.started, last: r.last, finished: r.finished, status: r.status };
+  }
+
   /* the facilitators' side */
+  // CyberQuest: who worked, who attempted, and all of it (names come from the mock-exam attempt the student picked)
+  cqAdmin() {
+    const S = this.examSet();
+    const names = {}; // aid -> {name, phone, email, certName, ceremony, certAt}
+    this.all("SELECT aid, name, phone, email, certName, ceremony, certAt FROM exam_att WHERE exam = ? AND stage = 'submitted'", S.id)
+      .forEach(r => { names[r.aid] = r; });
+    const rows = this.all('SELECT * FROM cq_prog WHERE exam = ? ORDER BY last DESC', S.id).map(r => {
+      let state = {}; try { state = JSON.parse(r.state || '{}') || {}; } catch (e) {}
+      const info = names[r.aid] || {};
+      return { aid: r.aid, started: r.started, last: r.last, level: r.level, finished: r.finished, status: r.status,
+        name: info.name || '', phone: info.phone || '', email: info.email || '',
+        certName: info.certName || '', ceremony: info.ceremony || '', certAt: info.certAt || 0,
+        state };
+    });
+    // students who picked a name/booked the ceremony but have no saved run yet = "attempted / not started"
+    const have = {}; rows.forEach(r => { have[r.aid] = 1; });
+    const notStarted = Object.values(names).filter(n => !have[n.aid]).map(n => ({ aid: n.aid, name: n.name || '', phone: n.phone || '',
+      email: n.email || '', certName: n.certName || '', ceremony: n.ceremony || '', certAt: n.certAt || 0 }));
+    const sum = { total: Object.keys(names).length, saved: rows.length, done: rows.filter(r => r.status === 'done').length,
+      working: rows.filter(r => r.status !== 'done').length, notStarted: notStarted.length,
+      rsvp: { yes: 0, maybe: 0, no: 0, none: 0 } };
+    Object.values(names).forEach(n => { const c = n.ceremony || 'none'; sum.rsvp[c === 'yes' || c === 'maybe' || c === 'no' ? c : 'none']++; });
+    return { ok: true, now: Date.now(), ceremony: EXAM_CEREMONY, rows, notStarted, summary: sum };
+  }
+  // reset a student's run (they start CyberQuest over)
+  cqReset(q) {
+    const n = this.sql.exec('DELETE FROM cq_prog WHERE aid = ?', String(q.aid || '')).rowsWritten;
+    if (!n) return fail('input', 'No saved run for that student.');
+    return this.cqAdmin();
+  }
+  // move a student to a level (unlock/skip) or mark the run complete
+  cqSet(q) {
+    const r = this.one('SELECT * FROM cq_prog WHERE aid = ?', String(q.aid || ''));
+    if (!r) return fail('input', 'No saved run for that student.');
+    let st = {}; try { st = JSON.parse(r.state || '{}') || {}; } catch (e) {}
+    const now = Date.now();
+    if (q.done) {
+      const lvl = 6, fin = now;
+      st.level = lvl; st.finishedAt = fin;
+      this.sql.exec("UPDATE cq_prog SET level = ?, finished = ?, status = 'done', state = ?, last = ? WHERE aid = ?",
+        lvl, fin, JSON.stringify(st), now, r.aid);
+    } else {
+      const lvl = Math.max(0, Math.min(6, Math.round(Number(q.level))));
+      if (!(lvl >= 0 && lvl <= 6)) return fail('input', 'Pick a level from 0 to 6.');
+      st.level = lvl;
+      const fin = lvl >= 6 ? (r.finished || now) : 0;
+      st.finishedAt = fin || undefined;
+      this.sql.exec('UPDATE cq_prog SET level = ?, finished = ?, status = ?, state = ?, last = ? WHERE aid = ?',
+        lvl, fin, lvl >= 6 ? 'done' : 'started', JSON.stringify(st), now, r.aid);
+    }
+    return this.cqAdmin();
+  }
   examAdmin() {
     const S = this.examSet(), c = this.examCfg(), now = Date.now();
     this.all("SELECT * FROM exam_att WHERE stage = 'started' AND deadline < ?", now - EXAM_GRACE).forEach(a => this.examFinish(a));
@@ -2447,7 +2533,8 @@ export class Corner extends DurableObject {
       case 'feedbackImgs': return json(this.feedbackImgs(q));
       case 'feedbackSet': return json(this.feedbackSet(q));
       case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain': case 'examCert':
-      case 'cqList': case 'cqPick': case 'cqCeremony':
+      case 'cqList': case 'cqPick': case 'cqCeremony': case 'cqSave': case 'cqLoad':
+      case 'cqAdmin': case 'cqReset': case 'cqSet':
       case 'examAdmin': case 'examView': case 'examMark': case 'examReqSet': case 'examTime': case 'examAllow': case 'examDel': case 'examCfgSet': case 'examQsSet': case 'examQsGet':
         return json(this[q.op](q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });

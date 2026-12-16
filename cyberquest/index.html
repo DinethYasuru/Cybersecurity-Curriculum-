@@ -124,14 +124,29 @@
     msg.className='msg';msg.textContent='Checking…';
     api({action:'cqPick',id:id}).then(function(r){
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That name is no longer on the list. Please pick again.';listed=false;loadList();return;}
-      msg.textContent='';
+      // picking a name on a new device: pull any run already saved on the server so they carry on where they left off
+      var switching=CQ.S.cid&&CQ.S.cid!==id;
       CQ.S.cid=id;CQ.S.cert=r.certName||r.name||'';CQ.S.attend=r.ceremony||'';CQ.save();
-      $('cName').textContent=r.name||'';
-      $('certIn').value=r.certName||r.name||'';
-      $('cWhen').textContent=r.ceremonyWhen||'';
-      $('cDress').textContent=r.ceremonyDress||'';
-      if(r.ceremony){var pre=document.querySelector('input[name=attend][value="'+r.ceremony+'"]');if(pre)pre.checked=true;}
-      step('s-cert');
+      CQ.pull(id).then(function(p){
+        if(p&&p.ok&&p.found&&p.state&&(switching||!CQ.S.nick||(CQ.S.keys||[]).filter(Boolean).length<(p.state.keys||[]).filter(Boolean).length)){
+          var st=p.state;
+          ['nick','amb','cert','attend','pwStore','pwRemember','keys','levelAt','wrong','startedAt','finishedAt','dl','hints'].forEach(function(f){if(st[f]!=null)CQ.S[f]=st[f];});
+          CQ.save();
+          if(CQ.S.nick){ // they had already started: send them straight back to where they stopped
+            msg.textContent='';CQ.fillNick();
+            var rt=CQ.resumeTarget();
+            if(rt&&rt!=='index.html'){CQ.nav(rt);return;}
+            step('s-key');return;
+          }
+        }
+        msg.textContent='';
+        $('cName').textContent=r.name||'';
+        $('certIn').value=CQ.S.cert||r.certName||r.name||'';
+        $('cWhen').textContent=r.ceremonyWhen||'';
+        $('cDress').textContent=r.ceremonyDress||'';
+        if(CQ.S.attend||r.ceremony){var pre=document.querySelector('input[name=attend][value="'+(CQ.S.attend||r.ceremony)+'"]');if(pre)pre.checked=true;}
+        step('s-cert');
+      });
     });
   });
 
@@ -152,7 +167,7 @@
   // step 3: the CyberQuest nickname, then question 1
   $('loginForm').addEventListener('submit',function(e){
     e.preventDefault();var v=$('nickIn').value.trim();if(!v)return;
-    CQ.S.nick=v;CQ.save();CQ.fillNick();step('s-key');
+    CQ.S.nick=v;if(!CQ.S.startedAt)CQ.S.startedAt=Date.now();CQ.save();CQ.fillNick();CQ.sync(true);step('s-key');
   });
 
   // resume: a returning student (saved in localStorage) can pick up where they stopped
