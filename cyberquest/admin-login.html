@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Key for question 6 : Hackers -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Console &ndash; Sign in</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>.loginwrap{flex:1;display:grid;place-items:center;padding:24px}</style>
+</head>
+<body class="admin" data-page="6">
+<div id="hdr" hidden></div>
+<div class="loginwrap" id="login">
+  <div class="adminbox">
+    <h2>Administrator Console</h2>
+    <p class="mut" style="font-size:15px">Please sign in to continue.</p>
+    <form id="adminForm" autocomplete="off">
+      <label>Username</label><input id="au" autocomplete="off" required>
+      <label>Password</label><input id="ap" type="password" autocomplete="off" required>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+<main class="wrap" id="gotcha" hidden>
+  <section class="main"><div class="step">
+    <span class="eyebrow" style="color:#b91c1c;background:#dc26261a">Question 6</span>
+    <h1>&#128520; Gotcha!</h1>
+    <p class="lead">You just followed a way hackers work.</p>
+    <p style="max-width:52ch">A real attacker would now have the username and password you typed. <b>Never click unknown links.</b> They put your data at risk.</p>
+    <div class="keybox"><span>The key for the last question is</span><b>Hackers</b></div>
+    <form data-k="6" autocomplete="off">
+      <label>Type the last key</label>
+      <input placeholder="key" autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn" type="submit">Verify</button></div>
+      <p class="msg"></p>
+    </form>
+    <div class="row"><button class="btn next" data-href="done.html" hidden>Next &rarr;</button></div>
+  </div></section>
+  <aside class="side"><span class="num">06</span><span class="em">&#127907;</span></aside>
+</main>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+<script>
+/* nothing typed here is stored or sent anywhere */
+document.getElementById('adminForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!document.getElementById('au').value.trim()||!document.getElementById('ap').value)return;
+  document.getElementById('au').value='';document.getElementById('ap').value='';
+  document.body.className='';document.getElementById('login').hidden=true;
+  document.getElementById('hdr').hidden=false;document.getElementById('gotcha').hidden=false;scrollTo(0,0);
+});
+</script>
+</body>
+</html>

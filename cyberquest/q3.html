@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Key for question 3 : Network -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CyberQuest &middot; Level 3</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body data-page="3">
+<div id="hdr"></div>
+<main class="wrap">
+<section class="main">
+
+<div class="step" id="s-social">
+  <span class="eyebrow">Level 3 of 6</span>
+  <h1>Do you use (or wish to use) social media?</h1>
+  <div class="row"><button class="btn" data-show="s-key">Yes</button><button class="btn ghost" data-show="s-wa">No</button></div>
+</div>
+<div class="step" id="s-wa" hidden>
+  <span class="eyebrow">Question 3</span>
+  <h1>Hmm&hellip; do you have a WhatsApp account?</h1>
+  <div class="row"><button class="btn" data-show="s-key">Yes</button><button class="btn ghost" data-show="s-wano">No</button></div>
+</div>
+<div class="step" id="s-wano" hidden>
+  <span class="eyebrow">Question 3</span>
+  <h1>Aaha! &#128527;</h1>
+  <p class="lead">I can see your WhatsApp account from here. So I take it that you <b>are</b> using WhatsApp.</p>
+  <div class="row"><button class="btn" data-show="s-key">Okay, you got me &rarr;</button></div>
+</div>
+<div class="step" id="s-key" data-nofocus hidden>
+  <span class="eyebrow">Question 3</span>
+  <p class="lead" style="margin-bottom:0">You will get the third key for the third question here.</p>
+  <div class="ghostword" aria-hidden="false">NETWORK</div>
+  <details><summary>Need a hint?</summary><p>Nothing visible? Click on an empty part of the page and press Ctrl + A to select everything, or use Inspect.</p></details>
+  <form data-k="3" data-after="s-half" autocomplete="off">
+    <label>Enter the key</label>
+    <input placeholder="key" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn" type="submit">Verify</button></div>
+    <p class="msg"></p>
+  </form>
+</div>
+<div class="step" id="s-half" hidden>
+  <span class="eyebrow">Halfway there</span>
+  <h1>&#127881; You are now halfway done!</h1>
+  <p class="lead">Let&rsquo;s jump into the 4th question.</p>
+  <div class="row"><button class="btn" data-href="q4.html">Let&rsquo;s go &rarr;</button></div>
+</div>
+</section>
+<aside class="side"><span class="num">03</span><span class="em">&#128241;</span></aside>
+</main>
+<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

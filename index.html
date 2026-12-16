@@ -108,6 +108,10 @@ a.card:hover .go svg{transform:translateX(4px)}
 .exm .vgo{margin-top:auto;padding:13px 20px;font-size:1.05rem;background:#fff;color:var(--navy);box-shadow:0 10px 26px rgba(0,0,0,.25)}
 .exm:hover .vgo{background:var(--red);color:#fff}.exm:hover .vgo svg{transform:translateX(4px)}
 .promos:has(.vote[hidden]).three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.promos:has(.vote[hidden]).three .fbk{grid-column:auto}
+.exmfull{flex-direction:row;flex-wrap:wrap;align-items:center;gap:clamp(12px,2vw,22px);margin-bottom:clamp(36px,6vw,56px)}
+.exmfull>.fbx{flex:1 1 320px;min-width:0}.exmfull .vtag{order:-1}
+.exmfull .xf{align-self:center}.exmfull .vgo{margin:0 0 0 auto}
+@media(max-width:620px){.exmfull{flex-direction:column;align-items:flex-start}.exmfull .vgo{width:100%;justify-content:center;margin:0}}
 /* the assignment password */
 .xd .pw{width:100%;font:700 1.6rem 'Outfit';letter-spacing:.24em;text-align:center;color:var(--navy);padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff}
 .xd .pw:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(0,40,104,.12)}
@@ -191,11 +195,11 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     <div><span class="vgo">Vote now<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="vnote">No sign-in. Just your name.</span></div>
   </a>
   <a class="exm" id="exOpen" href="exam.html" aria-haspopup="dialog">
-    <span class="vtag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Final assignment</span>
-    <div class="fbx"><h3>Open the <span>assignment</span></h3>
-      <p>Your final exam. Your facilitator gives you the password in class.</p></div>
+    <span class="vtag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Mock exam</span>
+    <div class="fbx"><h3>Practice <span>exam</span></h3>
+      <p>A practice run before your final exam. Your facilitator gives you the password in class.</p></div>
     <span class="xf" id="exFacts"><b>25 questions</b><b>English · සිංහල</b></span>
-    <span class="vgo">Open assignment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <span class="vgo">Open mock exam<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
   </a>
   <button type="button" class="fbk" id="fbOpen" aria-haspopup="dialog">
     <span class="vtag"><i></i>Feedback</span>
@@ -205,6 +209,13 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
     <span class="vgo">Share feedback<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
   </button>
   </div>
+  <a class="exm exmfull" href="cyberquest/index.html">
+    <span class="vtag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>Final exam</span>
+    <div class="fbx"><h3>Start <span>CyberQuest</span></h3>
+      <p>Your real final exam. A six-level challenge where you find the hidden keys by spotting the very tricks attackers use. No password needed, just your name.</p></div>
+    <span class="xf"><b>6 levels</b><b>Hands-on</b></span>
+    <span class="vgo">Start CyberQuest<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
   <dialog class="fbd" id="fbd" aria-labelledby="fbT">
     <form id="fbF" novalidate>
       <div class="fh"><h2 id="fbT">Your <span>feedback</span><p>It goes straight to your facilitators. No sign-in needed.</p></h2><button type="button" class="x" id="fbX" aria-label="Close">×</button></div>
@@ -234,7 +245,7 @@ footer{color:var(--muted);font-size:.95rem;text-align:center;border-top:1px soli
   </dialog>
   <dialog class="fbd xd" id="xd" aria-labelledby="xdT">
     <form id="xdF" novalidate>
-      <div class="fh"><h2 id="xdT">Final <span>assignment</span><p>Type the password your facilitator gave you.</p></h2><button type="button" class="x" id="xdX" aria-label="Close">×</button></div>
+      <div class="fh"><h2 id="xdT">Mock <span>exam</span><p>Type the password your facilitator gave you.</p></h2><button type="button" class="x" id="xdX" aria-label="Close">×</button></div>
       <div class="lk" id="xdL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></div>
       <input class="pw" id="xdP" type="password" autocomplete="off" maxlength="40" placeholder="••••••" aria-label="Assignment password">
       <div class="dots" id="xdD" aria-hidden="true"><i></i><i></i><i></i></div>

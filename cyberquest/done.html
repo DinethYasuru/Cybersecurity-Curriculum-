@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CyberQuest &middot; Complete</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body data-page="7">
+<div id="hdr"></div>
+<main class="wrap">
+<section class="main">
+
+<div class="step">
+  <span class="eyebrow">All keys found</span>
+  <div id="phrase"></div>
+  <div id="done" hidden>
+    <h1 style="font-size:clamp(26px,3vw,40px)">&#127942; Well done, <span class="nick"></span>!</h1>
+    <p class="lead">Think before you click. Never share OTPs. Use strong, unique passwords. Stay safe online.</p>
+  </div>
+</div>
+</section>
+<aside class="side"><span class="num">07</span><span class="em">&#127942;</span></aside>
+</main>
+<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(()=>{
+  const toks=[['Deception',1],[' on the '],['Internet',1],[' and '],['Network',1],[' harms victims, so '],['Ethics',1],[' must stop '],['Threats',1],[' from '],['Hackers',1],['.']];
+  const el=document.getElementById('phrase'),marks=[];
+  toks.forEach(([t,k])=>{if(k){const s=document.createElement('span');s.className='kw';s.textContent=t;el.appendChild(s);marks.push(s);}else el.appendChild(document.createTextNode(t));});
+  marks.forEach((m,i)=>setTimeout(()=>m.classList.add('hl'),900+i*1700));
+  setTimeout(()=>document.getElementById('done').hidden=false,900+marks.length*1700+900);
+})();
+</script>
+</body>
+</html>
