@@ -126,6 +126,8 @@ ol.rules li small{display:block;color:var(--muted);font-size:.92rem;margin-top:2
 .qh .n{font:700 .95rem 'Outfit';color:var(--red);letter-spacing:.06em;text-transform:uppercase}
 .tag{font:600 .78rem 'Outfit';padding:5px 10px;border-radius:999px;background:var(--tint);color:var(--hi)}
 .q{font:600 clamp(1.2rem,3.2vw,1.45rem)/1.4 'Outfit';color:var(--ink);margin-bottom:20px}
+/* [[...]] in a question: kept in the text (it comes along when the question is copied) but never shown or read aloud */
+.q .ah{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-wrap;font-size:1px;color:transparent}
 .q[lang=si]{font-family:'Noto Sans Sinhala',sans-serif;font-size:clamp(1.1rem,3vw,1.3rem);line-height:1.65}
 .opts{display:grid;gap:10px}
 .opts label{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:16px;cursor:pointer;transition:all .2s var(--ease);line-height:1.4}
@@ -234,6 +236,8 @@ const ACM_IMG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAw
 var SERVER='https://cyber-attendance.dinethyasuru.workers.dev',pin='';try{pin=localStorage.getItem('att-server-pin')||''}catch(e){}
 if(/^http:\/\/localhost:\d+$/.test(pin))SERVER=pin;
 var $=function(id){return document.getElementById(id)},view=$('view');
+// question text: line breaks, and [[...]] parts (notes for copy-paste tools) kept in the page but hidden
+var qText=function(t){return esc(t).replace(/\[\[([\s\S]*?)\]\]/g,'<span class="ah" aria-hidden="true">$1</span>').replace(/\n/g,'<br>')};
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
@@ -421,7 +425,7 @@ function examView(resumed){
 function go(i){if(i<0||i>=S.exam.questions.length)return;S.cur=i;paintNav();showQ();var b=$('nav').querySelector('[data-i="'+i+'"]');if(b)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});window.scrollTo({top:0,behavior:'smooth'})}
 function showQ(){var Q=S.exam.questions,q=Q[S.cur],L=S.lang==='si'&&q.si?q.si:q.en,lg=L===q.si?'si':'en',v=S.ans[q.id],last=S.cur===Q.length-1;
   var h='<div class="card" style="animation:up .35s var(--ease) both"><div class="qh"><span class="n">Question '+(S.cur+1)+' of '+Q.length+'</span><span class="tag">'+(q.type==='mcq'?'Multiple choice':'Structured')+' · '+q.marks+' mark'+(q.marks===1?'':'s')+'</span></div>'+
-    '<p class="q" lang="'+lg+'">'+esc(L.q).replace(/\n/g,'<br>')+'</p>';
+    '<p class="q" lang="'+lg+'">'+qText(L.q)+'</p>';
   if(q.type==='mcq')h+='<div class="opts" role="radiogroup">'+L.o.map(function(o,j){return '<label><input type="radio" name="o" value="'+j+'"'+(String(v)===String(j)?' checked':'')+'><b>'+'ABCDEF'[j]+'</b><span lang="'+lg+'">'+esc(o)+'</span></label>'}).join('')+'</div>';
   else h+='<textarea class="t ta" id="qa" maxlength="6000" lang="'+lg+'" placeholder="'+(lg==='si'?'ඔබගේ පිළිතුර මෙහි ලියන්න...':'Write your answer here...')+'">'+esc(v||'')+'</textarea><div class="cnt"><span>'+(lg==='si'?'ඕනෑම භාෂාවකින් ලියන්න: ඉංග්‍රීසි, සිංහල හෝ දෙකම.':'Write in any language: English, Sinhala or a mix.')+'</span><span id="qc"></span></div>';
   h+='<div class="qs'+(v!=null&&!(q.id in S.pend)?' ok':'')+'" id="qs" aria-live="polite">'+(q.id in S.pend?'Saving…':v!=null&&String(v)!==''?'✓ Saved':'')+'</div>'+
