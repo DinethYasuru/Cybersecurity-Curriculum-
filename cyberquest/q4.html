@@ -38,10 +38,15 @@
 </div>
 <div class="step" id="s-pdf" hidden>
   <span class="eyebrow">Question 4</span>
-  <h1>The key is inside this file.</h1>
-  <div class="file"><span class="ic">&#128274;</span><div><b>secret_key.pdf</b><small>encrypted &middot; password protected</small></div><a class="btn" href="assets/secret_key.pdf" download>Download</a></div>
-  <a class="btn ghost" href="https://dinethyasuru.github.io/Cybersecurity-Curriculum-/tools/FileBruteOpener/index.html" target="_blank" rel="noopener" style="margin-bottom:18px">&#128295; Open the password cracker tool (new tab)</a>
-  <details open><summary>How to crack it</summary><p>1. Download the PDF, then open the tool in the new tab and load the file.<br>2. Use <b>Dictionary</b> mode and type your own list of guesses, one per line.<br>3. Hint: the password is a <b>colour</b> and a <b>fruit</b> written together with capital letters, followed by a <b>2-digit number</b>.<br>4. Open the PDF with the password you found. The key is inside.</p></details>
+  <h1>The key is locked inside a PDF.</h1>
+  <p class="lead">I just built a protected PDF <b>just for you</b>. Its password is one name hidden in a list of thousands. Crack it open to read the key.</p>
+  <div style="margin-bottom:18px">
+    <div class="file"><span class="ic">&#128274;</span><div><b>locked.pdf</b><small>encrypted &middot; protected with your password</small></div><button class="btn" id="dlPdf" disabled>Download</button></div>
+    <div class="file"><span class="ic">&#128210;</span><div><b>dictionary.txt</b><small>10,001 names &middot; one of them is the password</small></div><button class="btn" id="dlDict" disabled>Download</button></div>
+  </div>
+  <p class="msg" id="genMsg">Preparing your files&hellip;</p>
+  <a class="btn ghost" href="analyser/index.html" target="_blank" rel="noopener" style="margin-bottom:18px">&#128295; Open the File Security Analyser v2 (new tab)</a>
+  <details open><summary>How to find the key</summary><p>1. Download <b>both</b> files above.<br>2. Open the <b>File Security Analyser v2</b> in the new tab.<br>3. Load the <b>locked.pdf</b>, then load your <b>dictionary.txt</b>, and press <b>Start crack</b>.<br>4. When it finds the password, open the PDF with it. The key word is inside &mdash; copy it and paste it below.</p></details>
   <form data-k="4" autocomplete="off">
     <label>Put the key you found here</label>
     <input placeholder="key" autocomplete="off" spellcheck="false">
@@ -53,9 +58,45 @@
 </section>
 <aside class="side"><span class="num">04</span><span class="em">&#128273;</span></aside>
 </main>
-<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<footer>Cyber Security Test &middot; everything here runs in your browser &middot; nothing is uploaded &middot; <a id="reset">restart</a></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/gen/utils.js"></script>
+<script src="assets/gen/md5.js"></script>
+<script src="assets/gen/rc4.js"></script>
+<script src="assets/gen/pdf-auth.js"></script>
+<script src="assets/gen/cqgen.js"></script>
+<script>
+(function(){
+  function download(name, blob){
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  var pdfBlob=null, dictBlob=null;
+  var nick = (window.CQ && CQ.S && CQ.S.nick) ? String(CQ.S.nick).trim() : '';
+  if(!nick) nick='player';
+  var msg=document.getElementById('genMsg');
+  var dlPdf=document.getElementById('dlPdf'), dlDict=document.getElementById('dlDict');
+  async function build(){
+    try{
+      var pdfBytes = await cqMakeEncryptedPdf(nick, cqKeyPdfContent());
+      pdfBlob = new Blob([pdfBytes], {type:'application/pdf'});
+      var dict = cqMakeDictionary(nick, 10001);
+      dictBlob = new Blob([dict.join('\n')+'\n'], {type:'text/plain'});
+      dlPdf.disabled=false; dlDict.disabled=false;
+      msg.textContent='Your files are ready. Download both, then open the analyser.';
+    }catch(e){
+      msg.textContent='Could not prepare the files in this browser. Try reloading the page.';
+      if(window.console) console.error(e);
+    }
+  }
+  dlPdf.addEventListener('click', function(){ if(pdfBlob) download('locked.pdf', pdfBlob); });
+  dlDict.addEventListener('click', function(){ if(dictBlob) download('dictionary.txt', dictBlob); });
+  build();
+})();
+</script>
 
 </body>
 </html>
