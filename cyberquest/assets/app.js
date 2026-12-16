@@ -4,9 +4,27 @@
 const H=['2asq2hfl64b','h3j2z9etti','1l44eq7b8d9','2b113r75nsv','169gyoey4av','1vfwl88pt9l']; /* key hashes */
 const PAGES=['index.html','q2.html','q3.html','q4.html','q5.html','q6.html','done.html'];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const KEY='cq2';
 let S={nick:'',amb:'',keys:[null,null,null,null,null,null]};
-try{Object.assign(S,JSON.parse(sessionStorage.getItem('cq2')||'{}'))}catch(e){}
-const save=()=>{try{sessionStorage.setItem('cq2',JSON.stringify(S))}catch(e){}};
+/* Progress lives in localStorage so it survives closing the tab or reloading.
+   Older builds used sessionStorage — migrate any such state once. */
+let LS=null;try{LS=window.localStorage;}catch(e){LS=null;}
+(function load(){
+  try{
+    let raw=LS&&LS.getItem(KEY);
+    if(!raw){try{const old=sessionStorage.getItem(KEY);if(old){raw=old;if(LS)LS.setItem(KEY,old);}}catch(e){}}
+    if(raw)Object.assign(S,JSON.parse(raw)||{});
+    if(!Array.isArray(S.keys)||S.keys.length!==6)S.keys=[null,null,null,null,null,null];
+  }catch(e){}
+})();
+const save=()=>{try{if(LS)LS.setItem(KEY,JSON.stringify(S));else sessionStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+/* Where a returning student should continue: the first level still missing its key,
+   or done.html once all 6 are found. null when there is no saved nickname yet. */
+function resumeTarget(){
+  if(!S.nick)return null;
+  let i=S.keys.findIndex(k=>!k);
+  return i<0?PAGES[6]:PAGES[i];
+}
 const hash=(s,seed=7)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);};
@@ -57,8 +75,9 @@ $$('form[data-k]').forEach(f=>f.addEventListener('submit',e=>{
     else{const nx=$('.next',f.closest('.step'));if(nx)nx.hidden=false;}
   }else{msg.className='msg bad';msg.textContent='❌ That is not the key. Try again.';inp.select();}
 }));
-const rs=$('#reset');if(rs)rs.onclick=()=>{try{sessionStorage.removeItem('cq2')}catch(e){}location.href=PAGES[0];};
+function wipe(){try{if(LS)LS.removeItem(KEY);}catch(e){}try{sessionStorage.removeItem(KEY);}catch(e){}try{if(LS&&S.nick)LS.removeItem('cq2q4:'+S.nick);}catch(e){}}
+const rs=$('#reset');if(rs)rs.onclick=()=>{wipe();location.href=PAGES[0];};
 
-window.CQ={S,save,hash,cap,show,nav,header,fillNick,PAGES,H};
+window.CQ={S,save,hash,cap,show,nav,header,fillNick,resumeTarget,wipe,PAGES,H};
 if(guard()){header();fillNick();}
 })();

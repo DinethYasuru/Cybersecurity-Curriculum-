@@ -79,12 +79,25 @@
   if(!nick) nick='player';
   var msg=document.getElementById('genMsg');
   var dlPdf=document.getElementById('dlPdf'), dlDict=document.getElementById('dlDict');
+  var CKEY='cq2q4:'+nick;
   async function build(){
     try{
-      var pdfBytes = await cqMakeEncryptedPdf(nick, cqKeyPdfContent());
-      pdfBlob = new Blob([pdfBytes], {type:'application/pdf'});
-      var dict = cqMakeDictionary(nick, 10001);
-      dictBlob = new Blob([dict.join('\n')+'\n'], {type:'text/plain'});
+      // resume: reuse the exact files from last time if we already made them for this nickname
+      var cached=null; try{ cached=JSON.parse(localStorage.getItem(CKEY)||'null'); }catch(e){}
+      if(cached && cached.pdf && cached.dict){
+        var bytes=Uint8Array.from(atob(cached.pdf), function(c){return c.charCodeAt(0);});
+        pdfBlob = new Blob([bytes], {type:'application/pdf'});
+        dictBlob = new Blob([cached.dict], {type:'text/plain'});
+      }else{
+        var pdfBytes = await cqMakeEncryptedPdf(nick, cqKeyPdfContent());
+        pdfBlob = new Blob([pdfBytes], {type:'application/pdf'});
+        var dictText = cqMakeDictionary(nick, 10001).join('\n')+'\n';
+        dictBlob = new Blob([dictText], {type:'text/plain'});
+        try{
+          var b64=btoa(String.fromCharCode.apply(null, pdfBytes));
+          localStorage.setItem(CKEY, JSON.stringify({pdf:b64, dict:dictText}));
+        }catch(e){}
+      }
       dlPdf.disabled=false; dlDict.disabled=false;
       msg.textContent='Your files are ready. Download both, then open the analyser.';
     }catch(e){
