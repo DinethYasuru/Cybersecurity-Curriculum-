@@ -580,5 +580,36 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
    r=await X({action:'examGate',dev,pw:''});ok('exam: no password needed now',r.ok&&r.gate,r);
    r=await call({action:'examCfgSet',token:A,k:'cyber',on:true});
    r=await call({action:'examDel',token:A,k:'cyber',aid:at.aid});ok('exam: attempt deleted',r.ok&&!r.attempts.find(x=>x.aid===at.aid),r); }
+
+ section('CyberQuest (server-side progress)');
+ { const A=(await call({action:'login',password:'pass12345'})).token,ip='10.8.'+Math.floor(Math.random()*200)+'.'+Math.floor(Math.random()*200),X=b=>callFrom(ip,b),dev='cqdev'+Date.now().toString(36),PW='TestGate-82';
+   await call({action:'examCfgSet',token:A,k:'cyber',password:PW});
+   let r=await X({action:'examGate',dev,pw:PW});const G=r.gate;
+   r=await X({action:'examBegin',gate:G,phone:'0761230009',name:'Kavi Tester',email:'kavi@gmail.com'});const T=r.tok;
+   r=await X({action:'examFeedback',tok:T,mood:5,text:'Good class'});
+   r=await X({action:'examStart',tok:T,lang:'en'});ok('cq: a submitted attempt exists to pick',r.ok&&r.att.stage==='started',r);
+   r=await X({action:'examSubmit',tok:T,ans:{}});ok('cq: handed in',r.ok&&r.att.stage==='submitted',r);
+   r=await X({action:'examCert',tok:T,attend:'yes',certName:'Kavi Tester',certName2:'Kavi Tester'});ok('cq: ceremony RSVP saved',r.ok&&r.att.ceremony==='yes',r);
+   r=await X({action:'cqList'});const me=r.ok&&(r.students||[]).find(s=>s.name==='Kavi Tester');
+   ok('cq: picker lists names only (no phone/email/score)',me&&me.id&&me.name==='Kavi Tester'&&me.phone===undefined&&me.email===undefined&&me.score===undefined,{me,sample:r.students&&r.students[0]});
+   const ID=me.id;
+   r=await X({action:'cqLoad',id:ID});ok('cq: nothing saved yet',r.ok&&r.found===false,r);
+   r=await X({action:'cqLoad',id:'nosuch'});ok('cq: a bad id is rejected',!r.ok&&r.reason==='nomock',r);
+   const st={nick:'Kavi',amb:'Doctor',cert:'Kavi Tester',attend:'yes',pwStore:'no',pwRemember:'yes',keys:['Deception','Internet',null,null,null,null],levelAt:{1:1000,2:2000},wrong:[{k:3,v:'guess',at:2500}],level:3,startedAt:1000,finishedAt:0,dl:1,hints:0};
+   r=await X({action:'cqSave',id:ID,state:st});ok('cq: student run saved',r.ok,r);
+   r=await X({action:'cqLoad',id:ID});ok('cq: run loads back (resume on any device)',r.ok&&r.found&&r.state.nick==='Kavi'&&r.state.keys[1]==='Internet'&&r.level===3&&r.status==='started',r);
+   r=await X({action:'cqSave',id:ID,state:{bloat:'x'.repeat(21000)}});ok('cq: oversized save refused',!r.ok&&r.reason==='input',r);
+   r=await call({action:'cqAdmin',token:A,k:'cyber'});const row=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
+   ok('cq: admin sees the run with name and all data',row&&row.name==='Kavi Tester'&&row.phone==='0761230009'&&row.level===3&&row.state.amb==='Doctor'&&row.state.wrong.length===1&&r.summary.saved>=1&&r.summary.rsvp.yes>=1,{row,sum:r&&r.summary});
+   r=await call({action:'cqAdmin',token:A,k:'cyber'});ok('cq: others appear as not started',(r.notStarted||[]).every(x=>x.aid!==ID),{n:r.notStarted&&r.notStarted.length});
+   r=await call({action:'cqSet',token:A,k:'cyber',aid:ID,done:true});const d1=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
+   ok('cq: lead marks complete',d1&&d1.status==='done'&&d1.level===6,d1);
+   r=await call({action:'cqSet',token:A,k:'cyber',aid:ID,level:2});const d2=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
+   ok('cq: lead moves to a level',d2&&d2.status==='started'&&d2.level===2,d2);
+   r=await call({action:'cqSet',aid:ID,level:2});ok('cq: control needs a sign-in',!r.ok,r);
+   r=await call({action:'cqReset',token:A,k:'cyber',aid:ID});ok('cq: reset clears the run',r.ok&&!(r.rows||[]).find(x=>x.aid===ID),r);
+   r=await X({action:'cqLoad',id:ID});ok('cq: after reset, nothing to load',r.ok&&r.found===false,r);
+   await call({action:'examCfgSet',token:A,k:'cyber',on:false}); }
+
  console.log(f ? '\n' + f + ' FAILED' : '\nALL PASS'); process.exit(f ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

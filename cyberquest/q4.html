@@ -104,11 +104,11 @@
       if(window.console) console.error(e);
     }
   }
-  dlPdf.addEventListener('click', function(){ if(pdfBlob) download('locked.pdf', pdfBlob); });
-  dlDict.addEventListener('click', function(){ if(dictBlob) download('dictionary.txt', dictBlob); });
+  dlPdf.addEventListener('click', function(){ if(pdfBlob){ download('locked.pdf', pdfBlob); if(window.CQ&&CQ.bump)CQ.bump('dl'); } });
+  dlDict.addEventListener('click', function(){ if(dictBlob){ download('dictionary.txt', dictBlob); if(window.CQ&&CQ.bump)CQ.bump('dl'); } });
 
   // remember the student's password habits so the finale can give tailored advice
-  function rec(k,v){ if(window.CQ&&CQ.S){ CQ.S[k]=v; CQ.save(); } }
+  function rec(k,v){ if(window.CQ&&CQ.S){ CQ.S[k]=v; CQ.save(); if(CQ.sync)CQ.sync(); } }
   function on(sel,fn){ var e=document.querySelector(sel); if(e)e.addEventListener('click',fn); }
   on('#s-pw [data-show="s-pdf"]', function(){ rec('pwRemember','yes'); });
   on('#s-pw [data-show="s-store"]', function(){ rec('pwRemember','no'); });

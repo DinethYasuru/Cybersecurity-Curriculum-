@@ -1148,6 +1148,7 @@ $('#stars').innerHTML=Array.from({length:15},(_,i)=>starSVG.replace('<svg','<svg
 const IC=(d)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const ICON={
   exam:IC('<path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z"/><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"/><path d="m9 13 2 2 4-4"/>'),
+  cq:IC('<path d="M12 2.5 4.5 5.5v6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10v-6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
   feedback:IC('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4"/>'),
   vote:IC('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/>'),
   team:IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 3.5l4 1.5v3c0 2.5-1.7 4.3-4 5-2.3-.7-4-2.5-4-5V5z"/>'),
@@ -2280,6 +2281,86 @@ function paneExamOne(box){
   const al=$('#exAl');if(al)al.onclick=async()=>{if(!await ask({title:'Allow a fresh try?',text:a.name+' can start again with '+a.phone+'. This attempt is kept.',ok:'Allow'}))return;const x=await adminCall({action:'examAllow',phone:a.phone});if(!x.ok)return toast(x.message,true);EXS.d=x;toast('Allowed. They start again with their number.')};
   $('#exDel')&&($('#exDel').onclick=async()=>{if(!await ask({title:'Delete this attempt?',text:'Their answers and marks are gone for good. The number can then start again.',ok:'Delete'}))return;const x=await adminCall({action:'examDel',aid:a.aid});if(!x.ok)return toast(x.message,true);EXS.d=x;EXS.view=null;toast('Deleted.');renderPane()});
 }
+/* CyberQuest (the real final exam): who worked, who only attempted, every key found and the data collected along the way */
+const CQS={d:null,err:'',view:null,loading:false,filter:'',q:''};
+const CQ_LV=['Deception','Internet','Network','Ethics','Threats','Hackers'];
+const CQ_RSVP={yes:'🎉 Coming',maybe:'🤔 Not sure',no:'😔 Not coming'};
+async function cqLoad(){const r=await adminCall({action:'cqAdmin'});if(!r.ok){CQS.err=r.message||'Could not load CyberQuest.';return}CQS.err='';CQS.d=r}
+function cqDur(ms){if(!ms||ms<0)return'';const s=Math.round(ms/1000);if(s<60)return s+'s';const m=Math.floor(s/60);if(m<60)return m+'m '+(s%60)+'s';return Math.floor(m/60)+'h '+(m%60)+'m'}
+function cqRunRow(a){const st=a.status==='done'?['Finished','p']:['Working — level '+a.level,'x'];
+  return `<div class="li" style="cursor:pointer" data-cv="${a.aid}"><div class="l">${avatar(a.name)}<div class="nm"><b>${esc(a.name)}</b><span>${esc(a.phone)}${a.email?' · '+esc(a.email):''}</span>${a.certAt?`<span style="display:block">🎓 <b>${esc(a.certName)}</b> · ${CQ_RSVP[a.ceremony]||''}</span>`:''}</div></div>
+    <div style="text-align:right;flex:none"><span class="chip ${st[1]}">${st[0]}</span><div class="hint" style="margin-top:4px">${a.state&&a.state.keys?a.state.keys.filter(Boolean).length:a.level}/6 keys · last ${esc(niceMs(a.last))}</div></div></div>`}
+function paneCq(box){
+  if(!CQS.d&&!CQS.loading){CQS.loading=true;cqLoad().then(()=>{CQS.loading=false;if(TAB==='cq')renderPane()})}
+  if(CQS.view)return paneCqOne(box);
+  const D=CQS.d,lead=!isCoord()&&(DATA.owner||isAdmin());
+  if(!D){box.innerHTML=`<div class="pane">${CQS.err?`<div class="msg err">${esc(CQS.err)}</div>`:'<div class="card"><p class="hint">Loading…</p></div>'}</div>`;return}
+  const S=D.summary,rows=D.rows,ns=D.notStarted,q=CQS.q.trim().toLowerCase();
+  const match=a=>!q||(a.name||'').toLowerCase().indexOf(q)>=0||(a.phone||'').indexOf(q)>=0;
+  let runs=rows.filter(match);
+  if(CQS.filter==='done')runs=runs.filter(a=>a.status==='done');
+  else if(CQS.filter==='working')runs=runs.filter(a=>a.status!=='done');
+  const nsShow=(CQS.filter===''||CQS.filter==='ns')?ns.filter(match):[];
+  box.innerHTML=`<div class="pane">
+   <div class="card mb"><div class="card-h"><h2>CyberQuest</h2><span class="chip p">The real final exam</span></div>
+     <p class="hint">Who worked through the 6 keys (D·I·N·E·T·H), who only picked a name, and everything the quest collected. Student runs save to the server, so they carry on from any device. This page is for facilitators only.</p>
+     <div class="kpis mt"><div class="kpi"><b>${S.total}</b><span>On the list</span></div><div class="kpi"><b>${S.saved}</b><span>Worked on it</span></div><div class="kpi"><b>${S.done}</b><span>Finished</span></div><div class="kpi"><b>${S.working}</b><span>In progress</span></div><div class="kpi"><b>${S.notStarted}</b><span>Not started</span></div><div class="kpi"><b>${S.rsvp.yes}</b><span>Coming to the ceremony${D.ceremony?' ('+esc(D.ceremony.when.replace(/,.*/,''))+')':''}</span></div></div>
+     <div class="row mt"><button class="btn ghost small" id="cqRe">Refresh</button><button class="btn ghost small" id="cqCsv">Download everything (CSV)</button></div></div>
+   ${CQS.err?`<div class="msg err mb">${esc(CQS.err)}</div>`:''}
+   <div class="card mb"><div class="card-h"><h3>Students</h3><div class="row">${[['','All'],['working','In progress'],['done','Finished'],['ns','Not started']].map(([k,n])=>`<button class="btn small ${CQS.filter===k?'':'ghost'}" data-cf="${k}">${n}</button>`).join('')}</div></div>
+     <div class="row mb"><input id="cqSearch" type="search" placeholder="Search name or number" value="${esc(CQS.q)}" style="flex:1 1 200px;width:auto"></div>
+     ${!runs.length&&!nsShow.length?`<p class="lead">${rows.length||ns.length?'Nobody matches that.':'Nobody has started CyberQuest yet.'}</p>`:''}
+     ${runs.length?`<div class="list">${runs.map(cqRunRow).join('')}</div>`:''}
+     ${nsShow.length?`<h4 class="hint mt">Picked a name but not started (${nsShow.length})</h4><div class="list">${nsShow.map(a=>`<div class="li"><div class="l">${avatar(a.name)}<div class="nm"><b>${esc(a.name)}</b><span>${esc(a.phone)}${a.email?' · '+esc(a.email):''}</span>${a.certAt?`<span style="display:block">🎓 <b>${esc(a.certName)}</b> · ${CQ_RSVP[a.ceremony]||''}</span>`:''}</div></div><div style="text-align:right;flex:none"><span class="chip g">Not started</span></div></div>`).join('')}</div>`:''}</div>
+   <div class="card"><div class="card-h"><h3>Ceremony RSVP</h3><span class="chip g">${S.rsvp.yes+S.rsvp.maybe+S.rsvp.no} replied</span></div>
+     <div class="kpis"><div class="kpi"><b>${S.rsvp.yes}</b><span>🎉 Coming</span></div><div class="kpi"><b>${S.rsvp.maybe}</b><span>🤔 Not sure</span></div><div class="kpi"><b>${S.rsvp.no}</b><span>😔 Not coming</span></div><div class="kpi"><b>${S.rsvp.none}</b><span>No reply</span></div></div>
+     <p class="hint mt">The RSVP and the name on the certificate come from the exam attempt each student picked. Change them on the Final assignment tab.</p></div></div>`;
+  $('#cqRe').onclick=async()=>{CQS.d=null;await cqLoad();renderPane()};
+  box.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{CQS.filter=b.dataset.cf;renderPane()});
+  const sb=$('#cqSearch');if(sb)sb.oninput=()=>{CQS.q=sb.value;clearTimeout(sb._t);sb._t=setTimeout(()=>renderPane(),250)};
+  box.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CQS.view={aid:b.dataset.cv};renderPane()});
+  $('#cqCsv').onclick=()=>{
+    const rows2=[['Name','Phone','Email','Status','Level','Keys found','Nickname','Ambition','Remembers password?','Stores passwords?','Downloads','Started','Last active','Finished','Minutes to finish','Wrong key tries','Name on certificate','Ceremony']];
+    rows.forEach(a=>{const s=a.state||{},ks=(s.keys||[]).filter(Boolean).length,mins=s.finishedAt&&s.startedAt?Math.round((s.finishedAt-s.startedAt)/60000):'';
+      rows2.push([a.name,a.phone,a.email,a.status==='done'?'Finished':'In progress',a.level,ks,s.nick||'',s.amb||'',s.pwRemember||'',s.pwStore||'',s.dl||0,a.started?niceMs(a.started):'',a.last?niceMs(a.last):'',a.finished?niceMs(a.finished):'',mins,(s.wrong||[]).length,a.certName||'',{yes:'Coming',maybe:'Not sure',no:'Not coming'}[a.ceremony]||''])});
+    ns.forEach(a=>{rows2.push([a.name,a.phone,a.email,'Not started','','','','','','','','','','','','',a.certName||'',{yes:'Coming',maybe:'Not sure',no:'Not coming'}[a.ceremony]||''])});
+    const t=rows2.map(r=>r.map(v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+    const u=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='cyberquest.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+}
+function paneCqOne(box){
+  const V=CQS.view,lead=!isCoord()&&(DATA.owner||isAdmin());
+  const a=(CQS.d.rows||[]).find(x=>x.aid===V.aid)||(CQS.d.notStarted||[]).find(x=>x.aid===V.aid);
+  if(!a){CQS.view=null;return paneCq(box)}
+  const s=a.state||{},found=(s.keys||[]).filter(Boolean).length,now=CQS.d.now||Date.now();
+  const levelAt=s.levelAt||{};
+  const rows=[];let prev=s.startedAt||a.started||0;
+  for(let k=1;k<=6;k++){const got=!!(s.keys&&s.keys[k-1]),at=levelAt[k]||0,dur=got&&at&&prev?cqDur(at-prev):'';
+    rows.push(`<div class="li"><div class="l"><span class="chip ${got?'p':'g'}" style="min-width:26px;text-align:center">${got?'✓':k}</span><div class="nm"><b>Level ${k}: ${CQ_LV[k-1]}</b><span>${got?'Key: '+esc(s.keys[k-1])+(at?' · found '+esc(niceMs(at)):''):'Not found yet'}</span></div></div><div style="text-align:right;flex:none" class="hint">${dur?'took '+dur:''}</div></div>`);
+    if(got&&at)prev=at}
+  const wrong=(s.wrong||[]).slice().reverse();
+  box.innerHTML=`<div class="pane"><div class="row mb"><button class="btn ghost small" id="cqBack">← All students</button></div>
+   <div class="card mb"><div class="card-h"><h2>${esc(a.name)}</h2><span class="chip ${a.status==='done'?'p':a.state?'x':'g'}">${a.status==='done'?'Finished':a.state?'Working — level '+a.level:'Not started'}</span></div>
+     <p class="hint">${esc(a.phone)}${a.email?' · '+esc(a.email):''}${s.nick?' · nickname <b>'+esc(s.nick)+'</b>':''}${s.amb?' · wants to be a <b>'+esc(s.amb)+'</b>':''}</p>
+     <div class="kpis mt"><div class="kpi"><b>${found}<i style="font-style:normal;font-size:.5em;color:var(--muted)"> / 6</i></b><span>Keys found</span></div><div class="kpi"><b>${(s.wrong||[]).length}</b><span>Wrong key tries</span></div><div class="kpi"><b>${s.dl||0}</b><span>Downloads</span></div><div class="kpi"><b>${s.finishedAt&&s.startedAt?cqDur(s.finishedAt-s.startedAt):(a.started?cqDur(now-a.started):'—')}</b><span>${s.finishedAt?'Time to finish':'Time so far'}</span></div></div>
+     <p class="hint mt">${a.started?'Started '+esc(niceMs(a.started)):''}${a.last?' · last active '+esc(niceMs(a.last)):''}${a.finished?' · finished '+esc(niceMs(a.finished)):''}</p>
+     ${a.certAt?`<div class="msg mt">🎓 Name on the certificate: <b>${esc(a.certName)}</b> · ${CQ_RSVP[a.ceremony]||''} to the ceremony</div>`:''}</div>
+   <div class="card mb"><h3>The sentence they are spelling</h3><p class="hint">The six keys' first letters spell <b>DINETH</b> — the instructor's name — the reveal on the done page.</p>
+     <div class="list mt">${rows.join('')}</div></div>
+   ${s.pwRemember||s.pwStore?`<div class="card mb"><h3>What the quest learned</h3><div class="list">
+     ${s.pwRemember?`<div class="li"><div class="l"><div class="nm"><b>Would remember a strong password</b><span>Level 4 choice</span></div></div><span class="chip ${s.pwRemember==='yes'?'p':'x'}">${s.pwRemember==='yes'?'Yes':'No'}</span></div>`:''}
+     ${s.pwStore?`<div class="li"><div class="l"><div class="nm"><b>Stores passwords safely</b><span>Level 4 choice</span></div></div><span class="chip ${s.pwStore==='yes'?'p':'x'}">${s.pwStore==='yes'?'Yes':'No'}</span></div>`:''}
+   </div></div>`:''}
+   ${wrong.length?`<div class="card mb"><div class="card-h"><h3>Wrong key tries</h3><span class="chip g">${wrong.length}</span></div><div class="list">${wrong.slice(0,50).map(w=>`<div class="li"><div class="l"><div class="nm"><b>Level ${w.k}: ${CQ_LV[w.k-1]||''}</b><span>typed “${esc(String(w.v||''))}”</span></div></div><span class="hint">${esc(niceMs(w.at))}</span></div>`).join('')}</div></div>`:''}
+   ${lead&&a.state?`<div class="card"><h3>Facilitator controls</h3><p class="hint mb">Use these only when a student is stuck or asks to start over.</p>
+     <div class="row"><label style="margin:0">Move to level</label><select id="cqLv" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${n===a.level?' selected':''}>${n===0?'Not started':'Level '+n+' — '+(CQ_LV[n-1]||'')}</option>`).join('')}</select><button class="btn small" id="cqSetB">Set level</button></div>
+     <div class="row mt">${a.status!=='done'?'<button class="btn small ghost" id="cqDone">Mark complete</button>':''}<button class="btn small danger" id="cqReset">Reset their run</button></div></div>`:lead?`<div class="card"><p class="hint">No saved run to change yet.</p></div>`:''}</div>`;
+  $('#cqBack').onclick=()=>{CQS.view=null;renderPane()};
+  const back=x=>{if(!x.ok)return toast(x.message,true);CQS.d=x;renderPane()};
+  if(!lead||!a.state)return;
+  const sl=$('#cqSetB');if(sl)sl.onclick=async()=>{const lv=Number($('#cqLv').value);const x=await adminCall({action:'cqSet',aid:a.aid,level:lv});if(!x.ok)return toast(x.message,true);CQS.d=x;toast('Moved to '+(lv?'level '+lv:'not started')+'.');renderPane()};
+  const dn=$('#cqDone');if(dn)dn.onclick=async()=>{if(!await ask({title:'Mark the quest complete?',text:a.name+' will be shown as finished, with all six keys.',ok:'Mark complete'}))return;const x=await adminCall({action:'cqSet',aid:a.aid,done:true});if(!x.ok)return toast(x.message,true);CQS.d=x;toast('Marked complete.');renderPane()};
+  const rs=$('#cqReset');if(rs)rs.onclick=async()=>{if(!await ask({title:'Reset their CyberQuest run?',text:a.name+' starts over from level 1. Their saved progress is cleared (the certificate and RSVP are kept).',ok:'Reset'}))return;const x=await adminCall({action:'cqReset',aid:a.aid});if(!x.ok)return toast(x.message,true);CQS.d=x;CQS.view=null;toast('Reset. They start over.');renderPane()};
+}
 /* my profile: name and photo (they reach every class), password, records from an old number, sign out */
 function appProfile(view,msg){
   const box=$('#pfCard'),me=appMe();if(!me)return;
@@ -2364,9 +2445,9 @@ async function adminCall(body){
 // the page expects this server version; older Apps Script copies lack newer actions (like opening a past day)
 const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
-const APP_VERSION='2026.12.16.2';
+const APP_VERSION='2026.12.16.3';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=39;
+const SERVER_LATEST=40;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else
@@ -2436,14 +2517,14 @@ $('#toSetup').onclick=()=>{location.hash='#setup'};
 $('#toStudent').onclick=()=>{location.hash=''};
 $('#toAdmin').onclick=()=>{location.hash='#admin'};
 
-const TABS_ALL=[['corner','Overview'],['users','Users'],['home','Today'],['live','Live QR'],['register','Register'],['students','Students'],['reports','Reports'],['excuses','Excuses'],['days','Class days'],['inbox','Inbox'],['team','Team'],['settings','Settings'],['log','Activity log'],['ops','Operations'],['danger','Danger zone'],['branch','Branch'],['stureq','Student requests'],['changes','Change log'],['vote','Extra session'],['feedback','Feedback'],['exam','Final assignment']];
+const TABS_ALL=[['corner','Overview'],['users','Users'],['home','Today'],['live','Live QR'],['register','Register'],['students','Students'],['reports','Reports'],['excuses','Excuses'],['days','Class days'],['inbox','Inbox'],['team','Team'],['settings','Settings'],['log','Activity log'],['ops','Operations'],['danger','Danger zone'],['branch','Branch'],['stureq','Student requests'],['changes','Change log'],['vote','Extra session'],['feedback','Feedback'],['exam','Final assignment'],['cq','CyberQuest']];
 const TAB_NAME=Object.fromEntries(TABS_ALL);
 // who is using the page decides the menu: each role sees only what it can do
 // admin: main password, everything · coord: every class to look at, accounts · lead / fac: one class · single: older one-class server
 function roleNow(){const c=DATA&&DATA.corner;if(!c)return DATA&&DATA.me&&!DATA.owner?'fac':'single';if(c.coordinator)return 'coord';if(c.admin)return 'admin';return DATA.owner?'lead':'fac'}
 function tabsFor(r){const G=[],cn=DATA&&DATA.corner?DATA.corner.className:'This class';
   if(r==='admin'||r==='coord')G.push(['American Corner',r==='admin'?['corner','users','stureq','branch'].concat(isCloud(SID)&&(DATA.status&&DATA.status.version||0)>=27?['changes']:[],['danger']):['corner','users','stureq']]);
-  G.push([cn,(r==='coord'?['home','register','students','reports','excuses','days','team']:['home','live','register','students','reports','excuses','days','inbox','team']).concat(DATA&&DATA.poll?['vote']:[],DATA&&DATA.corner&&DATA.corner.k==='cyber'&&(DATA.status&&DATA.status.version||0)>=35?['feedback']:[],DATA&&DATA.corner&&DATA.corner.k==='cyber'&&(DATA.status&&DATA.status.version||0)>=36?['exam']:[])]);
+  G.push([cn,(r==='coord'?['home','register','students','reports','excuses','days','team']:['home','live','register','students','reports','excuses','days','inbox','team']).concat(DATA&&DATA.poll?['vote']:[],DATA&&DATA.corner&&DATA.corner.k==='cyber'&&(DATA.status&&DATA.status.version||0)>=35?['feedback']:[],DATA&&DATA.corner&&DATA.corner.k==='cyber'&&(DATA.status&&DATA.status.version||0)>=36?['exam']:[],DATA&&DATA.corner&&DATA.corner.k==='cyber'&&(DATA.status&&DATA.status.version||0)>=40?['cq']:[])]);
   if(r==='admin'||r==='lead'||r==='single')G.push(['Class tools',['settings','log','ops']]);
   return G.flatMap(([g,ks])=>ks.map(k=>[k,TAB_NAME[k],g]))}
 let TABS=tabsFor('fac');
@@ -2452,7 +2533,7 @@ const PAGES={corner:['American Corner','Every class today. Add, archive and dele
   register:['Register','The class sheet. Tap a cell to mark present, tap again for absent.'],reports:['Reports','Pass marks, per-student and per-day records, and exports.'],
   students:['Students','Everyone on the class list, with their IDs and mobile numbers.'],excuses:['Excused absences','Approved absences count toward the pass mark when you choose.'],
   days:['Class days','Add a class nobody checked in to, or cancel a day so it does not count.'],ops:['Operations','Every change you save, its status, and retries when the server is slow.'],log:['Activity log','Every check-in try and admin change, newest first.'],settings:['Settings','Check-in window, security checks and the student ID format.'],
-  team:['Team','Who runs this class. Accounts are made on the Users page.'],exam:['Final assignment','Who started and handed in, marking the written answers, requests for another try, the password and the questions.'],feedback:['Feedback','What students say from the sessions page: how it is going, ideas, problems and photos.'],vote:['Extra session','Students vote for the time of an extra online class. See where the class is and pick the time.'],account:['My account','Your name, number, photo and password.'],
+  team:['Team','Who runs this class. Accounts are made on the Users page.'],exam:['Final assignment','Who started and handed in, marking the written answers, requests for another try, the password and the questions.'],cq:['CyberQuest','The real final exam: who worked, who only attempted, every key they found, their answers along the way, and the ceremony RSVP.'],feedback:['Feedback','What students say from the sessions page: how it is going, ideas, problems and photos.'],vote:['Extra session','Students vote for the time of an extra online class. See where the class is and pick the time.'],account:['My account','Your name, number, photo and password.'],
   stureq:['Student requests','Students asking for an app key, and students whose records are on an old number.'],
   branch:['Branch','The name and logo at the top left of every page, for students and staff. Each branch runs the same system with its own server.'],
   danger:['Danger zone','Prune old data, critical steps, restore points, and a data editor with SQL. Changes go straight into the database.'],
@@ -2567,7 +2648,7 @@ function renderPane(){
   stopLive();if(!DATA)return;paintHead();
   const box=$('#paneBox');
   if(!TABS.some(t=>t[0]===TAB)&&TAB!=='account'){TAB='home';paintNav();paintHead()}
-  ({exam:paneExam,feedback:paneFeedback,corner:paneCorner,users:paneUsers,home:paneHome,inbox:paneInbox,live:paneLive,register:paneRegister,reports:paneReports,students:paneStudents,excuses:paneExcuses,days:paneDays,ops:paneOps,danger:paneDanger,changes:paneChanges,branch:paneBranch,stureq:paneStuReq,log:paneLog,settings:paneSettings,team:paneTeam,account:paneAccount,vote:paneVote})[TAB](box);
+  ({exam:paneExam,cq:paneCq,feedback:paneFeedback,corner:paneCorner,users:paneUsers,home:paneHome,inbox:paneInbox,live:paneLive,register:paneRegister,reports:paneReports,students:paneStudents,excuses:paneExcuses,days:paneDays,ops:paneOps,danger:paneDanger,changes:paneChanges,branch:paneBranch,stureq:paneStuReq,log:paneLog,settings:paneSettings,team:paneTeam,account:paneAccount,vote:paneVote})[TAB](box);
   if(oldServer()){box.insertAdjacentHTML('afterbegin',oldServerHTML());$('#oldSrvCopy').onclick=copyServerCode}
   if(isCoord()&&TAB!=='corner'&&TAB!=='team'&&TAB!=='account')box.insertAdjacentHTML('afterbegin','<div class="msg mb vo"><b>View only.</b> '+esc(COORD_MSG)+'</div>');
   inboxBadge();stuBadge();
