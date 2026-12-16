@@ -46,7 +46,7 @@ h1{font-size:clamp(30px,4.2vw,56px);line-height:1.12;letter-spacing:-.025em;marg
 p{margin:0 0 16px}
 .mut{color:var(--mut)}
 label{display:block;font-weight:600;font-size:15px;color:var(--mut);margin:0 0 8px}
-input[type=text],input[type=password],input:not([type]){width:100%;max-width:560px;height:58px;padding:0 18px;font:18px var(--body);color:var(--tx);background:#fff;border:2px solid var(--line);border-radius:14px;outline:0;transition:border-color .2s,box-shadow .25s}
+input[type=text],input[type=password],input[type=tel],input[type=email],input[type=number],input[type=search],input:not([type]){width:100%;max-width:560px;height:58px;padding:0 18px;font:18px var(--body);color:var(--tx);background:#fff;border:2px solid var(--line);border-radius:14px;outline:0;transition:border-color .2s,box-shadow .25s}
 input:focus{border-color:var(--pri);box-shadow:0 0 0 5px #0028681f}
 input:disabled{background:var(--soft);color:var(--mut)}
 .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 17px var(--body);color:#fff;background:var(--pri);border:0;border-radius:14px;padding:16px 30px;cursor:pointer;transition:transform .18s var(--ease),box-shadow .25s,background .2s}
