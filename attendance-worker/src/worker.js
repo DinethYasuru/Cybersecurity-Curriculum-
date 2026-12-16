@@ -123,7 +123,7 @@ const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSav
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
 const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1 };
 // the final assignment: what a student does (public, behind the assignment password) and what facilitators do
-const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1 };
+const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1, cqVerify: 1, cqCeremony: 1 };
 const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
 // only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt
 const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
@@ -730,7 +730,7 @@ const EXAM_COUNTDOWN = 10000;   // the 10-second countdown before the questions 
 const EXAM_TRIES = 3;           // wrong passwords on one device before it is locked out for 15 minutes
 const EXAM_LOCK = 900;
 // after hand-in: the certificate awarding ceremony (shown to students) and the name to print
-const EXAM_CEREMONY = { when: 'Sunday 20 December 2026, 10:00 to 12:00', date: '2026-12-20' };
+const EXAM_CEREMONY = { when: 'Sunday 20 December 2026, 9:00 AM', date: '2026-12-20', dress: 'Formal or smart casual' };
 const CEREMONY = { yes: 1, no: 1, maybe: 1 };
 const okEmail = e => /^[^\s@]{1,64}@[^\s@]{1,100}\.[^\s@]{2,}$/.test(e);
 // an uploaded question set must have this shape (see exam-questions.js)
@@ -1791,6 +1791,33 @@ export class Corner extends DurableObject {
     return this.examState(this.one('SELECT * FROM exam_att WHERE aid = ?', a.aid));
   }
 
+  /* CyberQuest final exam gate: only students who finished the mock exam may take it.
+     Checked by the mobile number they used for the mock; returns their saved certificate name and ceremony RSVP to prefill. */
+  cqMockAtt(q) {
+    const phone = cleanPh(q.phone);
+    if (!phone) return { phone: '', a: null };
+    return { phone, a: this.one("SELECT * FROM exam_att WHERE exam = ? AND phone = ? AND stage = 'submitted' ORDER BY n DESC LIMIT 1", this.examSet().id, phone) };
+  }
+  cqVerify(q) {
+    if (this.over('cqv:' + String(q.ip || ''), 60, 600)) return fail('slow', 'Too many tries. Wait 10 minutes.');
+    const { phone, a } = this.cqMockAtt(q);
+    if (!phone) return fail('input', 'Type the mobile number you used for the mock exam, like 0771234567.');
+    if (!a) return fail('nomock', 'We could not find a finished mock exam for this number. Finish the mock exam first, or check the number with your facilitator.');
+    return { ok: true, name: a.name || '', certName: a.certName || '', ceremony: a.ceremony || '',
+      ceremonyWhen: EXAM_CEREMONY.when, ceremonyDress: EXAM_CEREMONY.dress };
+  }
+  cqCeremony(q) {
+    const { phone, a } = this.cqMockAtt(q);
+    if (!phone) return fail('input', 'Type the mobile number you used for the mock exam.');
+    if (!a) return fail('nomock', 'We could not find a finished mock exam for this number.');
+    const att = String(q.attend || ''), nm = cleanNm(q.certName);
+    if (!CEREMONY[att]) return fail('input', 'Say whether you can come to the ceremony.');
+    if (!/^[\p{L}\p{M} .'-]{3,80}$/u.test(nm)) return fail('input', 'Type your name in letters, as it should be on the certificate.');
+    // every attempt of this number carries the same certificate details (same field the mock exam uses)
+    this.sql.exec('UPDATE exam_att SET certName = ?, ceremony = ?, certAt = ? WHERE exam = ? AND phone = ?', nm, att, Date.now(), a.exam, phone);
+    return { ok: true, certName: nm, ceremony: att };
+  }
+
   /* the facilitators' side */
   examAdmin() {
     const S = this.examSet(), c = this.examCfg(), now = Date.now();
@@ -2415,6 +2442,7 @@ export class Corner extends DurableObject {
       case 'feedbackImgs': return json(this.feedbackImgs(q));
       case 'feedbackSet': return json(this.feedbackSet(q));
       case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain': case 'examCert':
+      case 'cqVerify': case 'cqCeremony':
       case 'examAdmin': case 'examView': case 'examMark': case 'examReqSet': case 'examTime': case 'examAllow': case 'examDel': case 'examCfgSet': case 'examQsSet': case 'examQsGet':
         return json(this[q.op](q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
