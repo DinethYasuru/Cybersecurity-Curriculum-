@@ -15,6 +15,11 @@
 <section class="main">
 
 <div class="step" id="s-intro">
+  <div id="resumeBox" hidden style="margin:0 0 26px">
+    <span class="eyebrow">Welcome back</span>
+    <div class="keybox" style="margin:10px 0 16px"><span>Signed in as <b class="nick"></b></span><b id="rKeys">0 / 6 keys</b></div>
+    <div class="row"><button class="btn" id="continueBtn" type="button">Continue where you left off &rarr;</button><button class="btn ghost" id="restartBtn" type="button">Start over</button></div>
+  </div>
   <span class="eyebrow">Instructions</span>
   <h1>Cyber Security Challenge</h1>
   <p class="lead" style="max-width:56ch">To complete this test you must give <b>6 keys</b>, one for each of the 6 questions. You will find every key right here on these pages. Some are in plain sight, some are hidden.</p>
@@ -25,7 +30,7 @@
     <li>The circles at the top show how many keys you have collected.</li>
     <li>At the end, your 6 keys form one sentence. Good luck!</li>
   </ol>
-  <div class="row"><button class="btn" id="startBtn" type="button">Start &rarr;</button></div>
+  <div class="row" id="startRow"><button class="btn" id="startBtn" type="button">Start &rarr;</button></div>
 </div>
 <div class="step" id="s-pick" hidden>
   <span class="eyebrow">Before you begin</span>
@@ -149,6 +154,39 @@
     e.preventDefault();var v=$('nickIn').value.trim();if(!v)return;
     CQ.S.nick=v;CQ.save();CQ.fillNick();step('s-key');
   });
+
+  // resume: a returning student (saved in localStorage) can pick up where they stopped
+  (function(){
+    var hasNick=!!CQ.S.nick, hasFunnel=!!CQ.S.cid;
+    if(!hasNick && !hasFunnel) return; // fresh student -> normal Start flow
+    var box=$('resumeBox'), startRow=$('startRow');
+    if(box){
+      box.hidden=false;
+      CQ.fillNick();
+      var found=(CQ.S.keys||[]).filter(Boolean).length;
+      $('rKeys').textContent=found+' / 6 keys';
+      if(startRow)startRow.style.display='none';
+    }
+    $('continueBtn').addEventListener('click',function(){
+      if(hasNick){
+        var rt=CQ.resumeTarget();
+        if(rt && rt!=='index.html'){CQ.nav(rt);return;}
+        CQ.fillNick();step('s-key'); // all funnel done but still on level 1
+        return;
+      }
+      // picked a name but never logged in: re-confirm the certificate step, then log in
+      step('s-cert');
+      api({action:'cqPick',id:CQ.S.cid||''}).then(function(r){
+        if(!r||!r.ok)return;
+        $('cName').textContent=r.name||'';
+        $('certIn').value=CQ.S.cert||r.certName||r.name||'';
+        $('cWhen').textContent=r.ceremonyWhen||'';
+        $('cDress').textContent=r.ceremonyDress||'';
+        if(r.ceremony){var pre=document.querySelector('input[name=attend][value="'+r.ceremony+'"]');if(pre)pre.checked=true;}
+      });
+    });
+    $('restartBtn').addEventListener('click',function(){CQ.wipe();location.reload();});
+  })();
 })();
 </script>
 </body>
