@@ -123,7 +123,7 @@ const HUB_ADMIN = { corner: 1, classSave: 1, classDelete: 1, people: 1, staffSav
 // what a coordinator account may do inside a class: look, never change (and never get the QR key)
 const COORD_READ = { data: 1, today: 1, photos: 1, export: 1, feedbackList: 1, feedbackImgs: 1, examAdmin: 1, examView: 1 };
 // the final assignment: what a student does (public, behind the assignment password) and what facilitators do
-const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1, cqVerify: 1, cqCeremony: 1 };
+const EXAM_OPEN = { examInfo: 1, examGate: 1, examBegin: 1, examFeedback: 1, examStart: 1, examGet: 1, examSave: 1, examSubmit: 1, examAgain: 1, examCert: 1, cqList: 1, cqPick: 1, cqCeremony: 1 };
 const EXAM_STAFF = { examAdmin: 1, examView: 1, examMark: 1, examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
 // only the class lead or the admin: the password, the questions, more time, reattempts, deleting an attempt
 const EXAM_LEAD = { examReqSet: 1, examTime: 1, examAllow: 1, examDel: 1, examCfgSet: 1, examQsSet: 1, examQsGet: 1 };
@@ -355,7 +355,7 @@ async function serve(request, env, T) {
     // the final assignment (Cyber Security class): no account, the assignment password, then the student's own attempt token
     if (EXAM_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = cleanNm(req.name).slice(0, 60) || (a === 'examGate' ? 'assignment password' : 'assignment');
-      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, attend: req.attend, certName: req.certName, certName2: req.certName2, ip }));
+      return json(await H(a, { pw: req.pw, dev: req.dev, gate: req.gate, tok: req.tok, phone: req.phone, name: req.name, email: req.email, mood: req.mood, text: req.text, lang: req.lang, ans: req.ans, reason: req.reason, attend: req.attend, certName: req.certName, certName2: req.certName2, id: req.id, ip }));
     }
     if (LIVE_OPEN[a]) {
       T.actor.role = 'public'; T.actor.who = a === 'liveOpen' ? 'live slides' : '';
@@ -1792,29 +1792,34 @@ export class Corner extends DurableObject {
   }
 
   /* CyberQuest final exam gate: only students who finished the mock exam may take it.
-     Checked by the mobile number they used for the mock; returns their saved certificate name and ceremony RSVP to prefill. */
-  cqMockAtt(q) {
-    const phone = cleanPh(q.phone);
-    if (!phone) return { phone: '', a: null };
-    return { phone, a: this.one("SELECT * FROM exam_att WHERE exam = ? AND phone = ? AND stage = 'submitted' ORDER BY n DESC LIMIT 1", this.examSet().id, phone) };
+     Students pick their own name from the list; the pick (an opaque attempt id) maps back to the attempt here.
+     The list carries names only -- no phone numbers, emails, scores or other details. */
+  cqAtt(id) {
+    return this.one("SELECT * FROM exam_att WHERE aid = ? AND exam = ? AND stage = 'submitted'", String(id || ''), this.examSet().id);
   }
-  cqVerify(q) {
-    if (this.over('cqv:' + String(q.ip || ''), 60, 600)) return fail('slow', 'Too many tries. Wait 10 minutes.');
-    const { phone, a } = this.cqMockAtt(q);
-    if (!phone) return fail('input', 'Type the mobile number you used for the mock exam, like 0771234567.');
-    if (!a) return fail('nomock', 'We could not find a finished mock exam for this number. Finish the mock exam first, or check the number with your facilitator.');
+  cqList(q) {
+    if (this.over('cql:' + String(q.ip || ''), 120, 600)) return fail('slow', 'Too many tries. Wait 10 minutes.');
+    // one entry per student (the latest submitted attempt of each number), names only
+    const rows = this.all("SELECT aid, name, phone, n FROM exam_att WHERE exam = ? AND stage = 'submitted' ORDER BY phone, n DESC", this.examSet().id);
+    const seen = {}, out = [];
+    for (const r of rows) { if (seen[r.phone]) continue; seen[r.phone] = 1; out.push({ id: r.aid, name: r.name || '' }); }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return { ok: true, students: out };
+  }
+  cqPick(q) {
+    const a = this.cqAtt(q.id);
+    if (!a) return fail('nomock', 'That name is no longer on the list. Please pick again.');
     return { ok: true, name: a.name || '', certName: a.certName || '', ceremony: a.ceremony || '',
       ceremonyWhen: EXAM_CEREMONY.when, ceremonyDress: EXAM_CEREMONY.dress };
   }
   cqCeremony(q) {
-    const { phone, a } = this.cqMockAtt(q);
-    if (!phone) return fail('input', 'Type the mobile number you used for the mock exam.');
-    if (!a) return fail('nomock', 'We could not find a finished mock exam for this number.');
+    const a = this.cqAtt(q.id);
+    if (!a) return fail('nomock', 'That name is no longer on the list. Please pick again.');
     const att = String(q.attend || ''), nm = cleanNm(q.certName);
     if (!CEREMONY[att]) return fail('input', 'Say whether you can come to the ceremony.');
     if (!/^[\p{L}\p{M} .'-]{3,80}$/u.test(nm)) return fail('input', 'Type your name in letters, as it should be on the certificate.');
     // every attempt of this number carries the same certificate details (same field the mock exam uses)
-    this.sql.exec('UPDATE exam_att SET certName = ?, ceremony = ?, certAt = ? WHERE exam = ? AND phone = ?', nm, att, Date.now(), a.exam, phone);
+    this.sql.exec('UPDATE exam_att SET certName = ?, ceremony = ?, certAt = ? WHERE exam = ? AND phone = ?', nm, att, Date.now(), a.exam, a.phone);
     return { ok: true, certName: nm, ceremony: att };
   }
 
@@ -2442,7 +2447,7 @@ export class Corner extends DurableObject {
       case 'feedbackImgs': return json(this.feedbackImgs(q));
       case 'feedbackSet': return json(this.feedbackSet(q));
       case 'examInfo': case 'examGate': case 'examBegin': case 'examFeedback': case 'examStart': case 'examGet': case 'examSave': case 'examSubmit': case 'examAgain': case 'examCert':
-      case 'cqVerify': case 'cqCeremony':
+      case 'cqList': case 'cqPick': case 'cqCeremony':
       case 'examAdmin': case 'examView': case 'examMark': case 'examReqSet': case 'examTime': case 'examAllow': case 'examDel': case 'examCfgSet': case 'examQsSet': case 'examQsGet':
         return json(this[q.op](q));
       case 'xreqMine': return json({ requests: this.all('SELECT rid, k, sid, date, reason, at, status, updated FROM xreq WHERE phone = ? AND (status = ? OR updated > ?) ORDER BY date DESC', q.phone, 'new', Date.now() - 60 * 86400000) });
