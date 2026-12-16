@@ -25,7 +25,35 @@
     <li>The circles at the top show how many keys you have collected.</li>
     <li>At the end, your 6 keys form one sentence. Good luck!</li>
   </ol>
-  <div class="row"><button class="btn" data-show="s-login">Start &rarr;</button></div>
+  <div class="row"><button class="btn" data-show="s-verify">Start &rarr;</button></div>
+</div>
+<div class="step" id="s-verify" hidden>
+  <span class="eyebrow">Before you begin</span>
+  <h1>Verify your spot</h1>
+  <p class="lead" style="max-width:52ch">This is your <b>final exam</b>. First, type the mobile number you used for the <b>mock exam</b>, so we can check you off the list.</p>
+  <form id="verifyForm" autocomplete="off">
+    <label for="phoneIn">Mobile number</label>
+    <input id="phoneIn" type="tel" inputmode="numeric" maxlength="15" placeholder="07XXXXXXXX" autocomplete="off" spellcheck="false" required>
+    <div class="row"><button class="btn" type="submit" id="verifyBtn">Verify &rarr;</button></div>
+    <p class="msg" id="verifyMsg"></p>
+  </form>
+</div>
+<div class="step" id="s-cert" hidden>
+  <span class="eyebrow">You&rsquo;re on the list</span>
+  <h1>Welcome back, <span id="cName"></span> &#127881;</h1>
+  <p class="lead">Two quick things, then the challenge begins.</p>
+  <form id="certForm" autocomplete="off">
+    <label for="certIn">Your name, exactly as it should appear on your certificate</label>
+    <input id="certIn" maxlength="80" autocomplete="name" spellcheck="false" required>
+    <fieldset class="cerm">
+      <legend>The certificate award ceremony is on <b id="cWhen"></b>. Dress code: <b id="cDress"></b>. Can you come?</legend>
+      <label class="radio"><input type="radio" name="attend" value="yes">Yes, I&rsquo;ll be there</label>
+      <label class="radio"><input type="radio" name="attend" value="maybe">Maybe</label>
+      <label class="radio"><input type="radio" name="attend" value="no">No, I can&rsquo;t make it</label>
+    </fieldset>
+    <div class="row"><button class="btn" type="submit" id="certBtn">Save &amp; continue &rarr;</button></div>
+    <p class="msg" id="certMsg"></p>
+  </form>
 </div>
 <div class="step" id="s-login" hidden>
   <span class="eyebrow">Level 1 of 6</span>
@@ -56,10 +84,56 @@
 <script src="assets/brand.js"></script>
 <script src="assets/app.js"></script>
 <script>
-document.getElementById("loginForm").addEventListener("submit",e=>{
-  e.preventDefault();const v=document.getElementById("nickIn").value.trim();if(!v)return;
-  CQ.S.nick=v;CQ.save();CQ.fillNick();CQ.show("s-key");
-});
+(function(){
+  var SERVER='https://cyber-attendance.dinethyasuru.workers.dev';
+  try{var pin=localStorage.getItem('att-server-pin')||'';if(/^http:\/\/localhost:\d+$/.test(pin))SERVER=pin;}catch(e){}
+  var $=function(id){return document.getElementById(id);};
+  function api(body,ms){var c=new AbortController(),t=setTimeout(function(){c.abort();},ms||20000);
+    return fetch(SERVER,{method:'POST',body:JSON.stringify(body),signal:c.signal})
+      .then(function(r){return r.json();}).then(function(r){clearTimeout(t);return r;},
+      function(){clearTimeout(t);return{ok:false,reason:'net',message:'Could not reach the server. Check your internet and try again.'};});}
+  function busy(b,on){b.disabled=on;b.style.opacity=on?'.6':'';}
+
+  // step 1: verify the mobile number used for the mock exam
+  $('verifyForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var ph=$('phoneIn').value.trim(),btn=$('verifyBtn'),msg=$('verifyMsg');
+    if(!ph){return;}
+    msg.className='msg';msg.textContent='Checking…';busy(btn,true);
+    api({op:'cqVerify',phone:ph}).then(function(r){
+      busy(btn,false);
+      if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That number was not found. Please check it and try again.';return;}
+      msg.textContent='';
+      CQ.S.phone=ph;CQ.S.cert=r.certName||r.name||'';CQ.save();
+      $('cName').textContent=r.name||'';
+      $('certIn').value=r.certName||r.name||'';
+      $('cWhen').textContent=r.ceremonyWhen||'';
+      $('cDress').textContent=r.ceremonyDress||'';
+      if(r.ceremony){var pre=document.querySelector('input[name=attend][value="'+r.ceremony+'"]');if(pre)pre.checked=true;}
+      CQ.show('s-cert');
+    });
+  });
+
+  // step 2: confirm the certificate name and the ceremony RSVP
+  $('certForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var nm=$('certIn').value.trim(),att=(document.querySelector('input[name=attend]:checked')||{}).value||'',btn=$('certBtn'),msg=$('certMsg');
+    if(nm.length<3){msg.className='msg bad';msg.textContent='Type your name as it should be on the certificate.';return;}
+    if(!att){msg.className='msg bad';msg.textContent='Please say whether you can come to the ceremony.';return;}
+    msg.className='msg';msg.textContent='Saving…';busy(btn,true);
+    api({op:'cqCeremony',phone:CQ.S.phone||'',attend:att,certName:nm}).then(function(r){
+      busy(btn,false);
+      if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'Could not save. Please try again.';return;}
+      msg.textContent='';CQ.S.cert=nm;CQ.save();CQ.show('s-login');
+    });
+  });
+
+  // step 3: the CyberQuest nickname, then question 1
+  $('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();var v=$('nickIn').value.trim();if(!v)return;
+    CQ.S.nick=v;CQ.save();CQ.fillNick();CQ.show('s-key');
+  });
+})();
 </script>
 </body>
 </html>
