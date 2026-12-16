@@ -125,7 +125,7 @@
     api({action:'cqPick',id:id}).then(function(r){
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That name is no longer on the list. Please pick again.';listed=false;loadList();return;}
       msg.textContent='';
-      CQ.S.cid=id;CQ.S.cert=r.certName||r.name||'';CQ.save();
+      CQ.S.cid=id;CQ.S.cert=r.certName||r.name||'';CQ.S.attend=r.ceremony||'';CQ.save();
       $('cName').textContent=r.name||'';
       $('certIn').value=r.certName||r.name||'';
       $('cWhen').textContent=r.ceremonyWhen||'';
@@ -145,7 +145,7 @@
     api({action:'cqCeremony',id:CQ.S.cid||'',attend:att,certName:nm}).then(function(r){
       busy(btn,false);
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'Could not save. Please try again.';return;}
-      msg.textContent='';CQ.S.cert=nm;CQ.save();step('s-login');
+      msg.textContent='';CQ.S.cert=nm;CQ.S.attend=att;CQ.save();step('s-login');
     });
   });
 

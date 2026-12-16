@@ -106,6 +106,15 @@
   }
   dlPdf.addEventListener('click', function(){ if(pdfBlob) download('locked.pdf', pdfBlob); });
   dlDict.addEventListener('click', function(){ if(dictBlob) download('dictionary.txt', dictBlob); });
+
+  // remember the student's password habits so the finale can give tailored advice
+  function rec(k,v){ if(window.CQ&&CQ.S){ CQ.S[k]=v; CQ.save(); } }
+  function on(sel,fn){ var e=document.querySelector(sel); if(e)e.addEventListener('click',fn); }
+  on('#s-pw [data-show="s-pdf"]', function(){ rec('pwRemember','yes'); });
+  on('#s-pw [data-show="s-store"]', function(){ rec('pwRemember','no'); });
+  on('#s-store [data-show="s-yes"]', function(){ rec('pwStore','yes'); });
+  on('#s-store [data-show="s-no"]', function(){ rec('pwStore','no'); });
+
   build();
 })();
 </script>

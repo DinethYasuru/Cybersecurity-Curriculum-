@@ -16,24 +16,140 @@
 <div class="step">
   <span class="eyebrow">All keys found</span>
   <div id="phrase"></div>
-  <div id="done" hidden>
-    <h1 style="font-size:clamp(26px,3vw,40px)">&#127942; Well done, <span class="nick"></span>!</h1>
-    <p class="lead">Think before you click. Never share OTPs. Use strong, unique passwords. Stay safe online.</p>
+  <div id="finale" hidden>
+    <p class="lead" style="margin:0 0 2px">Notice the first letter of each key&hellip;</p>
+    <div id="dineth" aria-label="DINETH"></div>
+    <h1 id="hi"></h1>
+    <div class="advice" id="advice"></div>
+    <p class="bye" id="bye"></p>
+    <div class="row"><button class="btn ghost" id="again" type="button">Play again</button></div>
   </div>
 </div>
 </section>
 <aside class="side"><span class="num">07</span><span class="em">&#127942;</span></aside>
 </main>
-<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<footer>Cyber Security Test &middot; everything here runs in your browser &middot; nothing is uploaded &middot; <a id="reset">restart</a></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/app.js"></script>
 <script>
-(()=>{
-  const toks=[['Deception',1],[' on the '],['Internet',1],[' and '],['Network',1],[' harms victims, so '],['Ethics',1],[' must stop '],['Threats',1],[' from '],['Hackers',1],['.']];
-  const el=document.getElementById('phrase'),marks=[];
-  toks.forEach(([t,k])=>{if(k){const s=document.createElement('span');s.className='kw';s.textContent=t;el.appendChild(s);marks.push(s);}else el.appendChild(document.createTextNode(t));});
-  marks.forEach((m,i)=>setTimeout(()=>m.classList.add('hl'),900+i*1700));
-  setTimeout(()=>document.getElementById('done').hidden=false,900+marks.length*1700+900);
+(function(){
+  var S=(window.CQ&&CQ.S)||{};
+  var reduce=false; try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(id){return document.getElementById(id);}
+
+  /* ---- the final sentence, with the first letter of each key marked ---- */
+  var toks=[['Deception',1],[' on the '],['Internet',1],[' and '],['Network',1],[' harms victims, so '],['Ethics',1],[' must stop '],['Threats',1],[' from '],['Hackers',1],['.']];
+  var el=$('phrase'), marks=[];
+  toks.forEach(function(pair){
+    var t=pair[0], k=pair[1];
+    if(k){
+      var s=document.createElement('span'); s.className='kw';
+      var b=document.createElement('b'); b.className='ini'; b.textContent=t.charAt(0);
+      s.appendChild(b); s.appendChild(document.createTextNode(t.slice(1)));
+      el.appendChild(s); marks.push(s);
+    }else{ el.appendChild(document.createTextNode(t)); }
+  });
+
+  /* ---- personalised content ---- */
+  var name = (S.nick&&String(S.nick).trim()) || (S.cert?String(S.cert).split(' ')[0]:'') || 'friend';
+  var amb = (S.amb||'').trim();
+  function buildHi(){
+    return 'Hi, I’m <b>DINETH</b> <span class="wave">👋</span> and it’s a pleasure to work with you, '+esc(name)+'.';
+  }
+  function buildAdvice(){
+    var p=[];
+    p.push('You just collected all six keys &mdash; <b>Deception</b>, <b>Internet</b>, <b>Network</b>, <b>Ethics</b>, <b>Threats</b> and <b>Hackers</b>. Those six are your whole online-safety checklist.');
+    if(amb){
+      p.push('On your way to becoming a <b>'+esc(amb)+'</b>, keep them with you: spot <b>deception</b>, stay careful on the <b>internet</b> and your <b>network</b>, act with <b>ethics</b>, watch for <b>threats</b>, and learn how <b>hackers</b> think so they can&rsquo;t fool you.');
+    }else{
+      p.push('Keep them with you: spot <b>deception</b>, stay careful on the <b>internet</b> and your <b>network</b>, act with <b>ethics</b>, watch for <b>threats</b>, and learn how <b>hackers</b> think so they can&rsquo;t fool you.');
+    }
+    if(S.pwStore==='yes'){
+      p.push('You told me you keep your passwords in a file &mdash; keep that file <b>private to you</b>, never share it, and a password manager is even safer.');
+    }else if(S.pwStore==='no'||S.pwRemember==='no'){
+      p.push('Use a <b>strong, unique</b> password for every account &mdash; a password manager remembers them so you never need the &ldquo;forgot my password&rdquo; button.');
+    }else{
+      p.push('Use a <b>strong, unique</b> password for every account, and never reuse one.');
+    }
+    p.push('And remember the big one from Level&nbsp;5: <b>never share an OTP</b> with anyone, and always think before you click.');
+    return p.map(function(x){return '<p>'+x+'</p>';}).join('');
+  }
+  function buildBye(){
+    return (S.attend==='yes')
+      ? 'See you this Sunday! 🎉'
+      : 'Let’s meet again in another session. Byueee 👋';
+  }
+
+  /* ---- confetti (skipped when reduced motion) ---- */
+  function confetti(){
+    if(reduce)return;
+    var colors=['#002868','#BF0A30','#fde047','#ffffff','#1e73be'];
+    var wrap=document.createElement('div'); wrap.className='cft-wrap'; document.body.appendChild(wrap);
+    var N=Math.min(90, Math.round((window.innerWidth||360)/5));
+    for(var i=0;i<N;i++){
+      (function(){
+        var d=document.createElement('div'); d.className='cft';
+        var x=Math.random()*100;
+        d.style.left=x+'vw';
+        d.style.background=colors[(Math.random()*colors.length)|0];
+        d.style.opacity='1';
+        wrap.appendChild(d);
+        var dx=(Math.random()*2-1)*120, dy=(window.innerHeight||700)+40, rot=(Math.random()*720-360);
+        var dur=1400+Math.random()*1200, delay=Math.random()*400;
+        try{
+          d.animate([
+            {transform:'translate(0,0) rotate(0deg)',opacity:1},
+            {transform:'translate('+dx+'px,'+dy+'px) rotate('+rot+'deg)',opacity:.9}
+          ],{duration:dur,delay:delay,easing:'cubic-bezier(.2,.6,.4,1)',fill:'forwards'});
+        }catch(e){}
+      })();
+    }
+    setTimeout(function(){ if(wrap.parentNode)wrap.parentNode.removeChild(wrap); },3200);
+  }
+
+  /* ---- run the show ---- */
+  $('hi').innerHTML=buildHi();
+  $('advice').innerHTML=buildAdvice();
+  $('bye').textContent=buildBye();
+  $('again').addEventListener('click',function(){ if(window.CQ&&CQ.wipe)CQ.wipe(); location.href=(window.CQ&&CQ.PAGES&&CQ.PAGES[0])||'index.html'; });
+
+  function buildDineth(){
+    var d=$('dineth'); d.innerHTML='';
+    'DINETH'.split('').forEach(function(ch){
+      var s=document.createElement('span'); s.className='dl'; s.textContent=ch; d.appendChild(s);
+    });
+    return [].slice.call(d.querySelectorAll('.dl'));
+  }
+
+  if(reduce){
+    marks.forEach(function(m){m.classList.add('hl');});
+    buildDineth();
+    $('finale').hidden=false; $('finale').classList.add('in');
+    $('hi').classList.add('up'); $('advice').classList.add('up'); $('bye').classList.add('up');
+    return;
+  }
+
+  var STEP=360;
+  // 1) highlight each key in turn
+  marks.forEach(function(m,i){ setTimeout(function(){ m.classList.add('hl'); },400+i*STEP); });
+  // 2) lift the six first letters together
+  var afterHL=400+marks.length*STEP+250;
+  setTimeout(function(){ marks.forEach(function(m){ var b=m.querySelector('.ini'); if(b)b.classList.add('lift'); }); }, afterHL);
+  // 3) reveal the finale + fly DINETH in + confetti
+  var revealAt=afterHL+650;
+  setTimeout(function(){
+    var f=$('finale'); f.hidden=false;
+    requestAnimationFrame(function(){ f.classList.add('in'); });
+    var letters=buildDineth();
+    letters.forEach(function(L,i){ setTimeout(function(){ L.classList.add('go'); },120+i*120); });
+    setTimeout(confetti, 120+letters.length*120);
+  }, revealAt);
+  // 4) stagger in hi / advice / bye
+  var textAt=revealAt+120+6*120+500;
+  setTimeout(function(){ $('hi').classList.add('up'); }, textAt);
+  setTimeout(function(){ $('advice').classList.add('up'); }, textAt+450);
+  setTimeout(function(){ $('bye').classList.add('up'); }, textAt+950);
 })();
 </script>
 </body>
