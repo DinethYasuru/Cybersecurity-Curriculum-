@@ -23,26 +23,9 @@ function cqBuildContent(lines) {
   return s;
 }
 
-/* Make an AES-128 (V4/R4) encrypted PDF. Open password = userPassword. */
-async function cqMakeEncryptedPdf(userPassword, contentStr) {
-  const keyLenBytes = 16, R = 4, V = 4;
-  const userPw = strToBytes(userPassword);
-  const ownerPw = strToBytes(userPassword);
-  const idBytes = crypto.getRandomValues(new Uint8Array(16));
-  const P = -4;
-
-  const O = computeO_R234(ownerPw, userPw, keyLenBytes, R);
-  const fileKey = computeKeyR234(userPw, O, P, idBytes, keyLenBytes, R, true);
-  const U = computeU_R234(fileKey, idBytes, R);
-
-  const contentPlain = cqAsciiBytes(contentStr);
-  const iv = crypto.getRandomValues(new Uint8Array(16));
-  const aesKey = pdfObjectKey(fileKey, 5, 0, true);
-  const contentCipher = concatBytes(iv, await cqAesCbcPkcs7Encrypt(aesKey, iv, contentPlain));
-
+/* Assemble a one-page PDF (objects 1-6) with the given encrypt dict + encrypted content. */
+function cqAssemblePdf(encryptDict, contentCipher, idBytes) {
   const hex = (b) => '<' + bytesToHex(b) + '>';
-  const encryptDict = '<< /Filter /Standard /V 4 /R 4 /Length 128 /CF << /StdCF << /AuthEvent /DocOpen /CFM /AESV2 /Length 16 >> >> /StmF /StdCF /StrF /StdCF /O ' + hex(O) + ' /U ' + hex(U) + ' /P ' + P + ' /EncryptMetadata true >>';
-
   const objects = [
     cqAsciiBytes('<< /Type /Catalog /Pages 2 0 R >>'),
     cqAsciiBytes('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
@@ -51,7 +34,6 @@ async function cqMakeEncryptedPdf(userPassword, contentStr) {
     concatBytes(cqAsciiBytes('<< /Length ' + contentCipher.length + ' >>\nstream\n'), contentCipher, cqAsciiBytes('\nendstream')),
     cqAsciiBytes(encryptDict),
   ];
-
   const chunks = [cqAsciiBytes('%PDF-1.7\n')];
   let offset = chunks[0].length;
   const offsets = [];
@@ -67,8 +49,45 @@ async function cqMakeEncryptedPdf(userPassword, contentStr) {
   for (const off of offsets) xref += String(off).padStart(10, '0') + ' 00000 n \n';
   chunks.push(cqAsciiBytes(xref));
   chunks.push(cqAsciiBytes('trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R /Encrypt 6 0 R /ID [' + hex(idBytes) + ' ' + hex(idBytes) + '] >>\nstartxref\n' + xrefOffset + '\n%%EOF'));
-
   return concatBytes(...chunks);
+}
+
+/* Make an AES-128 (V4/R4) encrypted PDF. Open password = userPassword. (Kept for tests.) */
+async function cqMakeEncryptedPdf(userPassword, contentStr) {
+  const keyLenBytes = 16, R = 4;
+  const userPw = strToBytes(userPassword), ownerPw = strToBytes(userPassword);
+  const idBytes = crypto.getRandomValues(new Uint8Array(16));
+  const P = -4;
+  const O = computeO_R234(ownerPw, userPw, keyLenBytes, R);
+  const fileKey = computeKeyR234(userPw, O, P, idBytes, keyLenBytes, R, true);
+  const U = computeU_R234(fileKey, idBytes, R);
+  const contentPlain = cqAsciiBytes(contentStr);
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const aesKey = pdfObjectKey(fileKey, 5, 0, true);
+  const contentCipher = concatBytes(iv, await cqAesCbcPkcs7Encrypt(aesKey, iv, contentPlain));
+  const hex = (b) => '<' + bytesToHex(b) + '>';
+  const encryptDict = '<< /Filter /Standard /V 4 /R 4 /Length 128 /CF << /StdCF << /AuthEvent /DocOpen /CFM /AESV2 /Length 16 >> >> /StmF /StdCF /StrF /StdCF /O ' + hex(O) + ' /U ' + hex(U) + ' /P ' + P + ' /EncryptMetadata true >>';
+  return cqAssemblePdf(encryptDict, contentCipher, idBytes);
+}
+
+/* Make an RC4-40 (V1/R2) encrypted PDF. Open password = userPassword.
+   This is the one Q4 ships: weak old 40-bit PDF encryption, so a per-password
+   check is ~15x faster than AES (no 50-round key hardening) and a big wordlist
+   still cracks quickly across Web Workers. Opens in pdf.js and any PDF reader. */
+async function cqMakeEncryptedPdfRC4(userPassword, contentStr) {
+  const keyLenBytes = 5, R = 2;
+  const userPw = strToBytes(userPassword), ownerPw = strToBytes(userPassword);
+  const idBytes = crypto.getRandomValues(new Uint8Array(16));
+  const P = -4;
+  const O = computeO_R234(ownerPw, userPw, keyLenBytes, R);
+  const fileKey = computeKeyR234(userPw, O, P, idBytes, keyLenBytes, R, true);
+  const U = computeU_R234(fileKey, idBytes, R);
+  const contentPlain = cqAsciiBytes(contentStr);
+  const objKey = pdfObjectKey(fileKey, 5, 0, false);
+  const contentCipher = rc4(objKey, contentPlain);
+  const hex = (b) => '<' + bytesToHex(b) + '>';
+  const encryptDict = '<< /Filter /Standard /V 1 /R 2 /Length 40 /O ' + hex(O) + ' /U ' + hex(U) + ' /P ' + P + ' >>';
+  return cqAssemblePdf(encryptDict, contentCipher, idBytes);
 }
 
 /* The Level-4 PDF: contains the key word "Ethics" and instructions. */
@@ -109,6 +128,24 @@ function cqMakeDictionary(nickname, total) {
   return names;
 }
 
+/* Build a dictionary of `total` lines as a text/plain Blob, one name per line, with the
+   nickname at a random position. Built in chunks so a large list does not spike memory.
+   Decoys are random "First Last" and need not be unique (only the nickname must match). */
+function cqMakeDictionaryBlob(nickname, total) {
+  total = total || 1000001;
+  const nf = CQ_FIRST.length, nl = CQ_LAST.length;
+  const nickPos = cqRand(total);
+  const CH = 100000;
+  const parts = [];
+  let buf = [];
+  for (let i = 0; i < total; i++) {
+    buf.push(i === nickPos ? nickname : (CQ_FIRST[cqRand(nf)] + ' ' + CQ_LAST[cqRand(nl)]));
+    if (buf.length >= CH) { parts.push(buf.join('\n') + '\n'); buf = []; }
+  }
+  if (buf.length) parts.push(buf.join('\n') + '\n');
+  return new Blob(parts, { type: 'text/plain' });
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { cqMakeEncryptedPdf, cqKeyPdfContent, cqBuildContent, cqMakeDictionary, cqAsciiBytes };
+  module.exports = { cqMakeEncryptedPdf, cqMakeEncryptedPdfRC4, cqKeyPdfContent, cqBuildContent, cqMakeDictionary, cqMakeDictionaryBlob, cqAsciiBytes };
 }

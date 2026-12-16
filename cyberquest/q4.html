@@ -39,10 +39,10 @@
 <div class="step" id="s-pdf" hidden>
   <span class="eyebrow">Question 4</span>
   <h1>The key is locked inside a PDF.</h1>
-  <p class="lead">I just built a protected PDF <b>just for you</b>. Its password is one name hidden in a list of thousands. Crack it open to read the key.</p>
+  <p class="lead">I just built a protected PDF <b>just for you</b>. Its password is one name hidden in a list of a million. Crack it open to read the key.</p>
   <div style="margin-bottom:18px">
     <div class="file"><span class="ic">&#128274;</span><div><b>locked.pdf</b><small>encrypted &middot; protected with your password</small></div><button class="btn" id="dlPdf" disabled>Download</button></div>
-    <div class="file"><span class="ic">&#128210;</span><div><b>dictionary.txt</b><small>10,001 names &middot; one of them is the password</small></div><button class="btn" id="dlDict" disabled>Download</button></div>
+    <div class="file"><span class="ic">&#128210;</span><div><b>dictionary.txt</b><small>1,000,001 names &middot; one of them is the password</small></div><button class="btn" id="dlDict" disabled>Download</button></div>
   </div>
   <p class="msg" id="genMsg">Preparing your files&hellip;</p>
   <a class="btn ghost" href="analyser/index.html" target="_blank" rel="noopener" style="margin-bottom:18px">&#128295; Open the File Security Analyser v2 (new tab)</a>
@@ -74,30 +74,29 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   }
+  var DICT_SIZE=1000001; // 1,000,000 decoys + the student's nickname
   var pdfBlob=null, dictBlob=null;
   var nick = (window.CQ && CQ.S && CQ.S.nick) ? String(CQ.S.nick).trim() : '';
   if(!nick) nick='player';
   var msg=document.getElementById('genMsg');
   var dlPdf=document.getElementById('dlPdf'), dlDict=document.getElementById('dlDict');
-  var CKEY='cq2q4:'+nick;
+  var CKEY='cq2q4:'+nick; // caches the tiny PDF only (same locked file on resume); the big list is rebuilt
+  function yieldUI(){ return new Promise(function(r){ setTimeout(r,0); }); }
   async function build(){
     try{
-      // resume: reuse the exact files from last time if we already made them for this nickname
-      var cached=null; try{ cached=JSON.parse(localStorage.getItem(CKEY)||'null'); }catch(e){}
-      if(cached && cached.pdf && cached.dict){
-        var bytes=Uint8Array.from(atob(cached.pdf), function(c){return c.charCodeAt(0);});
+      // resume: reuse the exact locked PDF from last time if we already made one for this nickname
+      var cachedPdf=null; try{ cachedPdf=localStorage.getItem(CKEY); }catch(e){}
+      if(cachedPdf){
+        var bytes=Uint8Array.from(atob(cachedPdf), function(c){return c.charCodeAt(0);});
         pdfBlob = new Blob([bytes], {type:'application/pdf'});
-        dictBlob = new Blob([cached.dict], {type:'text/plain'});
       }else{
-        var pdfBytes = await cqMakeEncryptedPdf(nick, cqKeyPdfContent());
+        var pdfBytes = await cqMakeEncryptedPdfRC4(nick, cqKeyPdfContent());
         pdfBlob = new Blob([pdfBytes], {type:'application/pdf'});
-        var dictText = cqMakeDictionary(nick, 10001).join('\n')+'\n';
-        dictBlob = new Blob([dictText], {type:'text/plain'});
-        try{
-          var b64=btoa(String.fromCharCode.apply(null, pdfBytes));
-          localStorage.setItem(CKEY, JSON.stringify({pdf:b64, dict:dictText}));
-        }catch(e){}
+        try{ localStorage.setItem(CKEY, btoa(String.fromCharCode.apply(null, pdfBytes))); }catch(e){}
       }
+      msg.textContent='Building your dictionary of a million names…';
+      await yieldUI();
+      dictBlob = cqMakeDictionaryBlob(nick, DICT_SIZE);
       dlPdf.disabled=false; dlDict.disabled=false;
       msg.textContent='Your files are ready. Download both, then open the analyser.';
     }catch(e){

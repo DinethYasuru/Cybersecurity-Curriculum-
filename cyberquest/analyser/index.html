@@ -117,7 +117,6 @@ input[type=file]{display:none}
       <small id="wlMeta">The .txt dictionary file CyberQuest gave you (one name per line).</small>
     </label>
     <input type="file" id="wlInput" accept="text/plain,.txt,.lst,.dic">
-    <textarea id="wlText" style="display:none"></textarea>
     <p class="hint" id="wlCount">No dictionary loaded yet.</p>
   </div>
 
@@ -176,7 +175,7 @@ document.getElementById('brand').innerHTML=usFlag()+
 
 /* ---- element refs ---- */
 const $=id=>document.getElementById(id);
-const pdfInput=$('pdfInput'),wlInput=$('wlInput'),wlText=$('wlText');
+const pdfInput=$('pdfInput'),wlInput=$('wlInput');
 const startBtn=$('startBtn'),stopBtn=$('stopBtn'),ready=$('ready'),err=$('err');
 const current=$('current'),barFill=$('barFill');
 const sTried=$('sTried'),sTotal=$('sTotal'),sRate=$('sRate'),sTime=$('sTime');
@@ -198,22 +197,20 @@ function showErr(m){err.textContent=m;err.classList.add('show');}
 function clearErr(){err.textContent='';err.classList.remove('show');}
 function fmt(n){return n.toLocaleString('en-US');}
 
-function candidates(){
-  return wlText.value.split(/\r?\n/).map(w=>w.replace(/\r$/,'')).filter(w=>w.length>0);
-}
-function updateCount(){
-  const n=candidates().length;
-  $('wlCount').textContent=n?(fmt(n)+' name'+(n===1?'':'s')+' loaded.'):'No dictionary loaded yet.';
-  refreshReady();
+let wlFile=null, estTotal=0;
+function fmtEta(sec){
+  if(!isFinite(sec)||sec<0)return '—';
+  if(sec<60)return Math.ceil(sec)+'s';
+  const m=Math.floor(sec/60),s=Math.round(sec%60);
+  return m+'m '+(s<10?'0':'')+s+'s';
 }
 function refreshReady(){
-  const haveWl=candidates().length>0;
-  const ok=!!pdfBytes&&!!encInfo&&haveWl&&!running;
+  const ok=!!pdfBytes&&!!encInfo&&!!wlFile&&!running;
   startBtn.disabled=!ok;
   if(running){ready.textContent='Running…';}
-  else if(!pdfBytes&&!haveWl)ready.textContent='Add the locked PDF and your dictionary to begin.';
+  else if(!pdfBytes&&!wlFile)ready.textContent='Add the locked PDF and your dictionary to begin.';
   else if(!pdfBytes)ready.textContent='Now choose the locked PDF.';
-  else if(!haveWl)ready.textContent='Now add your dictionary file.';
+  else if(!wlFile)ready.textContent='Now add your dictionary file.';
   else ready.textContent='Ready — press Start.';
 }
 
@@ -240,34 +237,33 @@ wireDrop('pdfDrop',pdfInput,async file=>{
   else { $('pdfMeta').textContent='Loaded, but could not read it as a protected PDF.'; drop.classList.remove('has'); }
   refreshReady();
 });
-wireDrop('wlDrop',wlInput,async file=>{
-  const txt=await file.text();
-  wlText.value=txt;
+wireDrop('wlDrop',wlInput,file=>{
+  wlFile=file;
   const drop=$('wlDrop');drop.classList.add('has');
   $('wlName').textContent=file.name;
-  $('wlMeta').textContent=(txt.length/1024).toFixed(1)+' KB loaded';
-  updateCount();
+  const mb=file.size/1048576;
+  estTotal=Math.max(1,Math.round(file.size/13.2));
+  $('wlMeta').textContent=(mb>=1?mb.toFixed(1)+' MB':(file.size/1024).toFixed(0)+' KB')+' loaded';
+  $('wlCount').textContent='about '+fmt(estTotal)+' names';
+  refreshReady();
 });
-wlText.addEventListener('input',updateCount);
 
-/* quick generators */
-document.querySelectorAll('.chip[data-gen]').forEach(b=>b.addEventListener('click',()=>{
-  const g=b.dataset.gen,cur=wlText.value.replace(/\s+$/,'');
-  if(g==='clear'){wlText.value='';updateCount();return;}
-  let add=[];
-  if(g==='pin4')for(let i=0;i<10000;i++)add.push(String(i).padStart(4,'0'));
-  else if(g==='pin3')for(let i=0;i<1000;i++)add.push(String(i).padStart(3,'0'));
-  else if(g==='common')add=['password','123456','12345678','qwerty','abc123','111111','000000','1234','letmein','admin','welcome','monkey','dragon','iloveyou','sunshine'];
-  wlText.value=(cur?cur+'\n':'')+add.join('\n');
-  updateCount();
-}));
-
-/* ---- the attack engine (fast in-browser crypto) ---- */
-/* Returns true if this password opens the PDF (matches the user/open password). */
-async function tryPassword(pw){
-  const pb=strToBytes(pw);
-  if(encInfo.R>=5) return await checkUserPasswordR56(pb, encInfo);
-  return checkUserPasswordR234(pb, encInfo);
+/* ---- the attack engine: all CPU cores via Web Workers (fast md5/rc4) ---- */
+const POOL=Math.max(1,Math.min(navigator.hardwareConcurrency||4,8));
+const BATCH=40000;
+let batchSeq=0;
+function runBatchOn(w,words){
+  return new Promise(resolve=>{
+    const id=++batchSeq;
+    function onMsg(ev){
+      if(ev.data&&ev.data.type==='result'&&ev.data.batchId===id){
+        w.removeEventListener('message',onMsg);
+        resolve({tried:ev.data.tried,found:ev.data.found});
+      }
+    }
+    w.addEventListener('message',onMsg);
+    w.postMessage({type:'batch',batchId:id,words:words});
+  });
 }
 
 startBtn.addEventListener('click',run);
@@ -275,37 +271,63 @@ stopBtn.addEventListener('click',()=>{stopFlag=true;});
 
 async function run(){
   clearErr();
-  const list=candidates();
-  if(!pdfBytes||!list.length)return;
+  if(!pdfBytes||!encInfo||!wlFile)return;
   running=true;stopFlag=false;
   startBtn.disabled=true;stopBtn.disabled=false;
   result.className='result';result.classList.remove('show');
   refreshReady();
+  current.textContent='Reading your dictionary…';
 
-  const total=list.length;
+  let text;
+  try{ text=await wlFile.text(); }
+  catch(e){ showErr('Could not read the dictionary file — it may be too large for this device.'); running=false;stopBtn.disabled=true;refreshReady();return; }
+  const raw=text.split('\n'); text=null;
+  const words=[];
+  for(let i=0;i<raw.length;i++){ let w=raw[i]; if(w.length&&w.charCodeAt(w.length-1)===13)w=w.slice(0,-1); if(w.length)words.push(w); }
+  const total=words.length;
   sTotal.textContent=fmt(total);
   barFill.style.width='0%';
   const t0=performance.now();
-  let tried=0,found=null,lastPaint=0,errored=null;
+  let tried=0, found=null, errored=null, next=0;
 
-  for(let i=0;i<total;i++){
-    if(stopFlag)break;
-    const pw=list[i];
-    let ok;
-    try{ok=await tryPassword(pw);}
-    catch(e){errored='Could not read this PDF ('+(e&&e.name||'error')+'). Is it a real, password-protected PDF?';break;}
-    tried++;
-    if(ok){found=pw;break;}
+  function paint(){
+    const el=(performance.now()-t0)/1000, rate=tried/Math.max(el,.001);
+    sTried.textContent=fmt(tried);
+    sTime.textContent=el.toFixed(1)+'s';
+    sRate.textContent=fmt(Math.round(rate));
+    barFill.style.width=Math.min(100,tried/total*100).toFixed(1)+'%';
+    if(found===null){
+      const eta=Math.max(0,total-tried)/Math.max(rate,1);
+      current.innerHTML='Trying names… <b>'+fmt(tried)+'</b> / '+fmt(total)+' · about '+fmtEta(eta)+' left';
+    }
+  }
 
-    const now=performance.now(),elapsed=(now-t0)/1000;
-    if(now-lastPaint>40||i===total-1){
-      lastPaint=now;
-      sTried.textContent=fmt(tried);
-      sRate.textContent=fmt(Math.round(tried/Math.max(elapsed,.001)));
-      sTime.textContent=elapsed.toFixed(1)+'s';
-      barFill.style.width=((i+1)/total*100).toFixed(1)+'%';
-      current.innerHTML='Trying: <b>'+escapeHtml(pw)+'</b>';
-      await new Promise(r=>setTimeout(r,0)); // let the screen update
+  let pool=[];
+  if(typeof Worker!=='undefined'){
+    try{ for(let i=0;i<POOL;i++){ const w=new Worker('js/crackworker.js'); w.postMessage({type:'init',info:encInfo}); pool.push(w); } }
+    catch(e){ pool.forEach(w=>{try{w.terminate();}catch(_){}}); pool=[]; }
+  }
+
+  if(pool.length){
+    async function worker(w){
+      while(!stopFlag && found===null && next<total){
+        const start=next; next+=BATCH;
+        const slice=words.slice(start,Math.min(start+BATCH,total));
+        let res; try{ res=await runBatchOn(w,slice); }catch(e){ errored='The analyser engine stopped unexpectedly.'; break; }
+        tried+=res.tried;
+        if(res.found){ found=res.found; }
+        paint();
+      }
+    }
+    await Promise.all(pool.map(worker));
+    pool.forEach(w=>{try{w.terminate();}catch(_){}});
+  }else{
+    // fallback: main thread, chunked so the page still breathes
+    for(let i=0;i<total && !stopFlag && found===null;i+=BATCH){
+      const end=Math.min(i+BATCH,total);
+      for(let j=i;j<end;j++){ try{ if((encInfo.R>=5?await checkUserPasswordR56:checkUserPasswordR234)(strToBytes(words[j]),encInfo)){found=words[j];break;} }catch(e){ errored='Could not read this PDF.'; break; } }
+      tried=Math.min(end,total); paint();
+      await new Promise(r=>setTimeout(r,0));
     }
   }
 
@@ -313,8 +335,7 @@ async function run(){
   sTried.textContent=fmt(tried);
   sTime.textContent=elapsed.toFixed(1)+'s';
   sRate.textContent=fmt(Math.round(tried/Math.max(elapsed,.001)));
-  running=false;stopBtn.disabled=true;
-  refreshReady();
+  running=false;stopBtn.disabled=true;refreshReady();
 
   if(errored){showErr(errored);current.textContent='';return;}
   result.classList.add('show');
@@ -326,7 +347,7 @@ async function run(){
     resultBody.innerHTML='<p class="lesson">The password that opens the PDF is:</p>'+
       '<div class="pw">'+escapeHtml(found)+'</div>'+
       '<p class="lesson"><b>Open the locked PDF</b> and type this password. Inside you will find your <b>Level 4 key</b> — copy that word and paste it back into CyberQuest to unlock the next level.</p>'+
-      '<p class="lesson" style="margin-top:6px">The analyser tried <b>'+fmt(tried)+'</b> names in <b>'+elapsed.toFixed(1)+'s</b>. A real attacker runs far faster and never tires — that is why a short or guessable password is no protection.</p>'+
+      '<p class="lesson" style="margin-top:6px">The analyser tried <b>'+fmt(tried)+'</b> names in <b>'+elapsed.toFixed(1)+'s</b> across '+(pool.length||1)+' CPU '+((pool.length||1)===1?'core':'cores')+'. A real attacker runs far faster and never tires — that is why a short or guessable password is no protection.</p>'+
       '<p class="muted" style="margin-top:14px">Preview of the opened PDF:</p>'+
       '<div id="pdfWrap" style="margin-top:8px"></div>';
     renderPdf(found);
@@ -334,7 +355,7 @@ async function run(){
     current.textContent='';
     result.classList.add('ko');
     resultBig.textContent='■ Stopped';
-    resultBody.innerHTML='<p class="lesson">You stopped after '+fmt(tried)+' of '+fmt(total)+' guesses. Press Start to continue from the top.</p>';
+    resultBody.innerHTML='<p class="lesson">You stopped after '+fmt(tried)+' of '+fmt(total)+' names. Press Start to run it again from the top.</p>';
   }else{
     current.textContent='';
     result.classList.add('ko');
@@ -365,7 +386,6 @@ async function renderPdf(pw){
 
 function escapeHtml(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
-updateCount();
 refreshReady();
 </script>
 </body>
