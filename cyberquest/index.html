@@ -25,7 +25,7 @@
     <li>The circles at the top show how many keys you have collected.</li>
     <li>At the end, your 6 keys form one sentence. Good luck!</li>
   </ol>
-  <div class="row"><button class="btn" data-show="s-verify">Start &rarr;</button></div>
+  <div class="row"><button class="btn" id="startBtn" type="button">Start &rarr;</button></div>
 </div>
 <div class="step" id="s-verify" hidden>
   <span class="eyebrow">Before you begin</span>
@@ -80,7 +80,7 @@
 </section>
 <aside class="side"><span class="num">01</span><span class="em">&#128272;</span></aside>
 </main>
-<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<footer>Cyber Security Test &middot; your number is checked only against the class list at American Corner Matara &middot; <a id="reset">restart</a></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -93,6 +93,11 @@
       .then(function(r){return r.json();}).then(function(r){clearTimeout(t);return r;},
       function(){clearTimeout(t);return{ok:false,reason:'net',message:'Could not reach the server. Check your internet and try again.'};});}
   function busy(b,on){b.disabled=on;b.style.opacity=on?'.6':'';}
+  // the entry funnel shows one clean step at a time (hide the others so none stack as a dimmed 'past' block)
+  var FUNNEL=['s-intro','s-verify','s-cert','s-login'];
+  function step(toId){FUNNEL.forEach(function(id){var e=$(id);if(e&&id!==toId){e.hidden=true;e.classList.remove('past');}});CQ.show(toId);}
+
+  $('startBtn').addEventListener('click',function(){step('s-verify');});
 
   // step 1: verify the mobile number used for the mock exam
   $('verifyForm').addEventListener('submit',function(e){
@@ -100,7 +105,7 @@
     var ph=$('phoneIn').value.trim(),btn=$('verifyBtn'),msg=$('verifyMsg');
     if(!ph){return;}
     msg.className='msg';msg.textContent='Checking…';busy(btn,true);
-    api({op:'cqVerify',phone:ph}).then(function(r){
+    api({action:'cqVerify',phone:ph}).then(function(r){
       busy(btn,false);
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That number was not found. Please check it and try again.';return;}
       msg.textContent='';
@@ -110,7 +115,7 @@
       $('cWhen').textContent=r.ceremonyWhen||'';
       $('cDress').textContent=r.ceremonyDress||'';
       if(r.ceremony){var pre=document.querySelector('input[name=attend][value="'+r.ceremony+'"]');if(pre)pre.checked=true;}
-      CQ.show('s-cert');
+      step('s-cert');
     });
   });
 
@@ -121,17 +126,17 @@
     if(nm.length<3){msg.className='msg bad';msg.textContent='Type your name as it should be on the certificate.';return;}
     if(!att){msg.className='msg bad';msg.textContent='Please say whether you can come to the ceremony.';return;}
     msg.className='msg';msg.textContent='Saving…';busy(btn,true);
-    api({op:'cqCeremony',phone:CQ.S.phone||'',attend:att,certName:nm}).then(function(r){
+    api({action:'cqCeremony',phone:CQ.S.phone||'',attend:att,certName:nm}).then(function(r){
       busy(btn,false);
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'Could not save. Please try again.';return;}
-      msg.textContent='';CQ.S.cert=nm;CQ.save();CQ.show('s-login');
+      msg.textContent='';CQ.S.cert=nm;CQ.save();step('s-login');
     });
   });
 
   // step 3: the CyberQuest nickname, then question 1
   $('loginForm').addEventListener('submit',function(e){
     e.preventDefault();var v=$('nickIn').value.trim();if(!v)return;
-    CQ.S.nick=v;CQ.save();CQ.fillNick();CQ.show('s-key');
+    CQ.S.nick=v;CQ.save();CQ.fillNick();step('s-key');
   });
 })();
 </script>
