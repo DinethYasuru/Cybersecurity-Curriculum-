@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Key for question 6 : Hackers -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Security alert: account compromised</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="breach" data-page="6">
+<div class="alertbar">&#128680; SECURITY BREACH DETECTED &mdash; UNAUTHORIZED ACCESS TO YOUR DEVICE &#128680;</div>
+<main class="bgrid">
+  <section>
+    <h1>Your account has been compromised</h1>
+    <p class="lead" style="max-width:60ch">An attacker is inside your system right now and is copying your files. Do not shut down your device.</p>
+    <div class="tiles">
+      <div class="tile"><small>Files copied</small><b id="tFiles">0</b></div>
+      <div class="tile"><small>Unknown logins</small><b id="tLogins">3</b></div>
+      <div class="tile"><small>Data sent out</small><b id="tMb">0 MB</b></div>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+  <aside class="rescue">
+    <h2>Emergency access</h2>
+    <p>Time left before your data is wiped:</p>
+    <div class="timer" id="timer">04:59</div>
+    <p style="margin-top:12px">To stop the attack, sign in to the Admin Console <b>immediately</b>:</p>
+    <a class="link" href="admin-login.html" data-href="admin-login.html">https://secure-admin-recovery.net/stop-attack</a>
+    <div class="cred">Username: <b>admin</b><br>Password: <b>Welcome@123</b></div>
+    <a class="btn red" href="admin-login.html" data-href="admin-login.html">Stop the attack now</a>
+  </aside>
+</main>
+<script src="assets/app.js"></script>
+<script>
+(()=>{
+  const feed=document.getElementById('feed');let files=0,mb=0,logins=3;
+  const ip=()=>[1,2,3,4].map(()=>10+Math.floor(Math.random()*200)).join('.');
+  const L=[['warn','Unusual sign-in from {ip} (unknown location)'],['bad','Password changed by an unknown device'],['bad','Copying documents to remote server…'],
+   ['bad','Webcam access requested by unknown process'],['warn','New administrator account created: svc_update'],['bad','Outbound transfer to {ip} in progress'],
+   ['warn','Firewall rule disabled'],['bad','Backup folder locked: access denied to owner'],['warn','Remote session opened from {ip}']];
+  const pad=n=>String(n).padStart(2,'0');
+  function add(){
+    const [c,t]=L[Math.floor(Math.random()*L.length)],d=new Date();
+    const row=document.createElement('div');
+    row.innerHTML='<span class="t">['+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+']</span> <span class="'+c+'"></span>';
+    row.lastChild.textContent=t.replace('{ip}',ip());feed.appendChild(row);
+    while(feed.children.length>12)feed.firstChild.remove();
+    if(c==='warn'&&Math.random()<.4){logins++;document.getElementById('tLogins').textContent=logins;}
+  }
+  for(let i=0;i<6;i++)add();setInterval(add,900);
+  setInterval(()=>{files+=7+Math.floor(Math.random()*40);mb+=1+Math.random()*4;document.getElementById('tFiles').textContent=files.toLocaleString();document.getElementById('tMb').textContent=Math.round(mb)+' MB';},400);
+  let left=299;const tm=document.getElementById('timer');
+  setInterval(()=>{if(left>0)left--;tm.textContent=pad(Math.floor(left/60))+':'+pad(left%60);},1000);
+})();
+</script>
+</body>
+</html>

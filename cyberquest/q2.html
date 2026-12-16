@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Key for question 2 : Internet -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CyberQuest &middot; Level 2</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body data-page="2">
+<div id="hdr"></div>
+<main class="wrap">
+<section class="main">
+
+<div class="step" id="s-ask">
+  <span class="eyebrow">Level 2 of 6</span>
+  <h1>What is your ambition?</h1>
+  <p class="lead">Type it in one or two words. For example: Doctor, Software Engineer.</p>
+  <form id="ambForm" autocomplete="off">
+    <label for="ambIn">My ambition is</label>
+    <input id="ambIn" maxlength="30" placeholder="Doctor" autocomplete="off" required>
+    <div class="row"><button class="btn" type="submit">Submit &rarr;</button></div>
+  </form>
+</div>
+<div class="step" id="s-key" hidden>
+  <span class="eyebrow">Question 2</span>
+  <h1>Hi <span class="nick"></span>,</h1>
+  <p class="lead">Great ambition: <b class="amb"></b> &#128640;<br>You will see the key for question 2 on this page. But it is hidden from you.</p>
+  <details><summary>Need a hint?</summary><p>Every web page is made of code. Right-click the page and choose <b>View page source</b> (or <b>Inspect</b>).</p></details>
+  <form data-k="2" autocomplete="off">
+    <label>Enter the key</label>
+    <input placeholder="key" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn" type="submit">Verify</button></div>
+    <p class="msg"></p>
+  </form>
+  <div class="row"><button class="btn next" data-href="q3.html" hidden>Next &rarr;</button></div>
+</div>
+</section>
+<aside class="side"><span class="num">02</span><span class="em">&#128373;&#65039;</span></aside>
+</main>
+<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.getElementById('ambForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=document.getElementById('ambIn').value.trim();if(!v)return;
+  CQ.S.amb=v;CQ.save();CQ.fillNick();CQ.show('s-key');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Key for question 1 : Deception -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CyberQuest &middot; Level 1</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body data-page="1">
+<div id="hdr"></div>
+<main class="wrap">
+<section class="main">
+
+<div class="step" id="s-intro">
+  <span class="eyebrow">Instructions</span>
+  <h1>Cyber Security Challenge</h1>
+  <p class="lead" style="max-width:56ch">To complete this test you must give <b>6 keys</b>, one for each of the 6 questions. You will find every key right here on these pages. Some are in plain sight, some are hidden.</p>
+  <ol class="how">
+    <li>Read the question on each page and find its key.</li>
+    <li>Type the key into the <b>Enter the key</b> box and press <b>Verify</b>.</li>
+    <li>Press <b>Next</b> to move to the following question.</li>
+    <li>The circles at the top show how many keys you have collected.</li>
+    <li>At the end, your 6 keys form one sentence. Good luck!</li>
+  </ol>
+  <div class="row"><button class="btn" data-show="s-login">Start &rarr;</button></div>
+</div>
+<div class="step" id="s-login" hidden>
+  <span class="eyebrow">Level 1 of 6</span>
+  <h1>Please log in.</h1>
+  <form id="loginForm" autocomplete="off">
+    <label for="nickIn">What is your nickname?</label>
+    <input id="nickIn" maxlength="20" placeholder="e.g. Shadow" autocomplete="off" spellcheck="false" required>
+    <div class="row"><button class="btn" type="submit">Log in &rarr;</button></div>
+  </form>
+</div>
+<div class="step" id="s-key" hidden>
+  <span class="eyebrow">Question 1</span>
+  <h1>Hi <span class="nick"></span> &#128075;</h1>
+  <p class="lead">You will see the answer for the first question on this page.</p>
+  <div class="keybox"><span>Your key for the first question is</span><b>Deception</b></div>
+  <form data-k="1" autocomplete="off">
+    <label>Enter the key here</label>
+    <input placeholder="key" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn" type="submit">Verify</button></div>
+    <p class="msg"></p>
+  </form>
+  <div class="row"><button class="btn next" data-href="q2.html" hidden>Next &rarr;</button></div>
+</div>
+</section>
+<aside class="side"><span class="num">01</span><span class="em">&#128272;</span></aside>
+</main>
+<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.getElementById("loginForm").addEventListener("submit",e=>{
+  e.preventDefault();const v=document.getElementById("nickIn").value.trim();if(!v)return;
+  CQ.S.nick=v;CQ.save();CQ.fillNick();CQ.show("s-key");
+});
+</script>
+</body>
+</html>

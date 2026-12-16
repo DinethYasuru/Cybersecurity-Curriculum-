@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CyberQuest &middot; Level 4</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body data-page="4">
+<div id="hdr"></div>
+<main class="wrap">
+<section class="main">
+
+<div class="step" id="s-pw">
+  <span class="eyebrow">Level 4 of 6</span>
+  <h1>Do you remember the passwords of your accounts?</h1>
+  <p class="lead">Tell me the truth. I won&rsquo;t ask what your passwords are.</p>
+  <div class="row"><button class="btn" data-show="s-pdf">Yes</button><button class="btn ghost" data-show="s-store">No</button></div>
+</div>
+<div class="step" id="s-store" hidden>
+  <span class="eyebrow">Question 4</span>
+  <h1>Are you keeping a text file, doc file or any other way to store them?</h1>
+  <div class="row"><button class="btn" data-show="s-yes">Yes</button><button class="btn ghost" data-show="s-no">No</button></div>
+</div>
+<div class="step" id="s-yes" hidden>
+  <span class="eyebrow">Question 4</span>
+  <h1>Good &#128077;</h1>
+  <p class="lead">Keep that file <b>private to you</b>. Never make it public and never send it to anyone. A trusted password manager is even better.</p>
+  <div class="row"><button class="btn" data-show="s-pdf">Continue &rarr;</button></div>
+</div>
+<div class="step" id="s-no" hidden>
+  <span class="eyebrow">Question 4</span>
+  <h1>Aaah&hellip; &#128517;</h1>
+  <p class="lead">So you use <i>&ldquo;Forgot my password&rdquo;</i> more often than the <i>Log in</i> button. Let&rsquo;s go to the 4th question.</p>
+  <div class="row"><button class="btn" data-show="s-pdf">Continue &rarr;</button></div>
+</div>
+<div class="step" id="s-pdf" hidden>
+  <span class="eyebrow">Question 4</span>
+  <h1>The key is inside this file.</h1>
+  <div class="file"><span class="ic">&#128274;</span><div><b>secret_key.pdf</b><small>encrypted &middot; password protected</small></div><a class="btn" href="assets/secret_key.pdf" download>Download</a></div>
+  <a class="btn ghost" href="https://dinethyasuru.github.io/Cybersecurity-Curriculum-/tools/FileBruteOpener/index.html" target="_blank" rel="noopener" style="margin-bottom:18px">&#128295; Open the password cracker tool (new tab)</a>
+  <details open><summary>How to crack it</summary><p>1. Download the PDF, then open the tool in the new tab and load the file.<br>2. Use <b>Dictionary</b> mode and type your own list of guesses, one per line.<br>3. Hint: the password is a <b>colour</b> and a <b>fruit</b> written together with capital letters, followed by a <b>2-digit number</b>.<br>4. Open the PDF with the password you found. The key is inside.</p></details>
+  <form data-k="4" autocomplete="off">
+    <label>Put the key you found here</label>
+    <input placeholder="key" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn" type="submit">Verify</button></div>
+    <p class="msg"></p>
+  </form>
+  <div class="row"><button class="btn next" data-href="q5.html" hidden>Next &rarr;</button></div>
+</div>
+</section>
+<aside class="side"><span class="num">04</span><span class="em">&#128273;</span></aside>
+</main>
+<footer>Cyber Security Test &middot; nothing you type here is stored or sent anywhere &middot; <a id="reset">restart</a></footer>
+<script src="assets/brand.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>
