@@ -84,7 +84,7 @@
 </main>
 <footer>Cyber Security Test &middot; the name list comes from the class records at American Corner Matara &middot; <a id="reset">restart</a></footer>
 <script src="assets/brand.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=3"></script>
 <script>
 (function(){
   var SERVER='https://cyber-attendance.dinethyasuru.workers.dev';
@@ -126,12 +126,13 @@
       if(!r||!r.ok){msg.className='msg bad';msg.textContent=(r&&r.message)||'That name is no longer on the list. Please pick again.';listed=false;loadList();return;}
       // picking a name on a new device: pull any run already saved on the server so they carry on where they left off
       var switching=CQ.S.cid&&CQ.S.cid!==id;
+      if(switching){CQ.clearRun();CQ.S.rev=0;} // another student's progress on this device is not theirs
       CQ.S.cid=id;CQ.S.cert=r.certName||r.name||'';CQ.S.attend=r.ceremony||'';CQ.save();
       CQ.pull(id).then(function(p){
-        if(p&&p.ok&&p.found&&p.state&&(switching||!CQ.S.nick||(CQ.S.keys||[]).filter(Boolean).length<(p.state.keys||[]).filter(Boolean).length)){
-          var st=p.state;
-          ['nick','amb','cert','attend','pwStore','pwRemember','keys','levelAt','wrong','startedAt','finishedAt','dl','hints'].forEach(function(f){if(st[f]!=null)CQ.S[f]=st[f];});
-          CQ.save();
+        // take the server's copy on a new device or when it is further on; a facilitator's reset or move always wins
+        var force=!!(p&&p.ok&&p.found&&p.state&&(switching||!CQ.S.nick||(CQ.S.keys||[]).filter(Boolean).length<(p.state.keys||[]).filter(Boolean).length));
+        var got=CQ.adopt(p,force);
+        if(got==='applied'){
           if(CQ.S.nick){ // they had already started: send them straight back to where they stopped
             msg.textContent='';CQ.fillNick();
             var rt=CQ.resumeTarget();
@@ -178,6 +179,7 @@
     if(box){
       box.hidden=false;
       CQ.fillNick();
+      if(!hasNick){var nk=box.querySelector('.nick');if(nk)nk.textContent=CQ.S.cert||'';} // picked a name (or was reset) but no nickname yet
       var found=(CQ.S.keys||[]).filter(Boolean).length;
       $('rKeys').textContent=found+' / 6 keys';
       if(startRow)startRow.style.display='none';

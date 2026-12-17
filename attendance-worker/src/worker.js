@@ -718,13 +718,18 @@ const HUB_SQL = [
   'CREATE TABLE IF NOT EXISTS exam_req (rid TEXT PRIMARY KEY, exam TEXT, phone TEXT, name TEXT, reason TEXT, at INTEGER, status TEXT, by TEXT, updated INTEGER)',
   // CyberQuest (the real final exam): one row per student (keyed to the picked mock-exam attempt), the whole run saved
   // so staff can see who worked/attempted and the student can carry on from any device. state = the client's JSON blob.
-  'CREATE TABLE IF NOT EXISTS cq_prog (aid TEXT PRIMARY KEY, exam TEXT, started INTEGER, last INTEGER, level INTEGER, finished INTEGER, status TEXT, state TEXT)'
+  'CREATE TABLE IF NOT EXISTS cq_prog (aid TEXT PRIMARY KEY, exam TEXT, started INTEGER, last INTEGER, level INTEGER, finished INTEGER, status TEXT, state TEXT)',
+  // when staff last reset or moved a student's run (a time, so it only goes up). The student's page compares it with the
+  // one it holds: a newer one replaces the progress kept on that device, and saves from an older copy are refused.
+  'CREATE TABLE IF NOT EXISTS cq_rev (aid TEXT PRIMARY KEY, rev INTEGER)'
 ];
 const HUB_TABLES = ['props', 'classes', 'people', 'enrol', 'staff', 'roles', 'accounts', 'areq', 'xreq', 'vote', 'exam_att', 'exam_req', 'exam_ans', 'cq_prog'];
 /* the extra-session vote: the students of one class pick every 2-hour start time that suits them, and see where
    everyone else is. The class's lead (or the admin) then picks the time. Days in `blocked` can't be picked. */
 const POLL_DEFAULT = { id: 'extra-2026-12', k: 'cyber', title: 'Extra online session', mins: 120, from: '2026-12-09', to: '2026-12-19',
   first: '06:00', last: '21:00', step: 30, max: 400, blocked: { '2026-12-12': 'Rest day' }, chosen: '', closed: false };
+// the six CyberQuest keys in order (they are in the public page too; staff moves fill in the ones before the level)
+const CQ_KEYS = ['Deception', 'Internet', 'Network', 'Ethics', 'Threat', 'Hackers'];
 const FB_TOPICS = ['Classes', 'Slides', 'Labs', 'The app', 'Other'];
 /* the final assignment: the question set is the sample in exam-questions.js until a facilitator uploads the real one
    (kept in the Corner's props, never in the public repository). The password at the door is kept only as a salted hash. */
@@ -892,7 +897,7 @@ const okPhoto = p => typeof p === 'string' && p.length <= 40000 && /^data:image\
 const CHG_VER = 1;
 // tables that change all the time and mean nothing (caches, backups, the log's own rows)
 // (push addresses are a browser's keys; reminders and live codes come and go, and their steps are logged as steps)
-const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|exam_ans|cq_prog|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
+const CHG_SKIP = /^(kv|chg_buf|chg_mute|chg_meta|changes|backups|backup_parts|feedback_img|exam_ans|cq_prog|cq_rev|audit|push|pushq|live|_cf_.*|sqlite_.*|__.*)$/;
 // props that are bookkeeping, not settings
 const CHG_PROP_SKIP = "k NOT IN ('roomNet','backup','dangerBak','sver','idNext','inited','chgKey','bkAt','remindDay','examQs') AND k NOT LIKE 'ver:%' AND k NOT LIKE 'sched:%' AND k NOT LIKE 'rp:%'";
 // what is never written into the log as it is: password hashes, keys, codes and pictures
@@ -1836,11 +1841,14 @@ export class Corner extends DurableObject {
     if (!st) return fail('input', 'Nothing to save.');
     let blob = ''; try { blob = JSON.stringify(st); } catch (e) { return fail('input', 'Could not save.'); }
     if (blob.length > 20000) return fail('input', 'Too much to save.');
+    // staff reset or moved this run after this copy was made: refuse it, the page then loads the server's copy
+    const rev = this.cqRev(a.aid);
+    if (rev && (Number(st.rev) || 0) < rev) return Object.assign(fail('stale', 'Your run was changed by a facilitator.'), { rev });
     const now = Date.now();
     const keys = Array.isArray(st.keys) ? st.keys.filter(x => x) : [];
     const level = Math.max(0, Math.min(6, Number(st.level) || keys.length || 0));
     const fin = Number(st.finishedAt) || 0;
-    const status = fin || level >= 6 ? 'done' : 'started';
+    const status = fin || keys.length >= 6 ? 'done' : 'started';
     const cur = this.one('SELECT started FROM cq_prog WHERE aid = ?', a.aid);
     if (cur) this.sql.exec('UPDATE cq_prog SET exam = ?, last = ?, level = ?, finished = ?, status = ?, state = ? WHERE aid = ?',
       a.exam, now, level, fin, status, blob, a.aid);
@@ -1851,10 +1859,18 @@ export class Corner extends DurableObject {
   cqLoad(q) {
     const a = this.cqAtt(q.id);
     if (!a) return fail('nomock', 'That name is no longer on the list. Please pick again.');
-    const r = this.one('SELECT state, level, started, last, finished, status FROM cq_prog WHERE aid = ?', a.aid);
-    if (!r) return { ok: true, found: false };
+    const r = this.one('SELECT state, level, started, last, finished, status FROM cq_prog WHERE aid = ?', a.aid), rev = this.cqRev(a.aid);
+    if (!r) return { ok: true, found: false, rev };
     let state = null; try { state = JSON.parse(r.state || 'null'); } catch (e) {}
-    return { ok: true, found: !!state, state, level: r.level, started: r.started, last: r.last, finished: r.finished, status: r.status };
+    if (state && rev) state.rev = rev;
+    return { ok: true, found: !!state, state, rev, level: r.level, started: r.started, last: r.last, finished: r.finished, status: r.status };
+  }
+  cqRev(aid) { const r = this.one('SELECT rev FROM cq_rev WHERE aid = ?', String(aid || '')); return r ? Number(r.rev) || 0 : 0; }
+  // a staff change: a new time that only goes up, so every device holding an older copy of the run takes the server's
+  cqBump(aid) {
+    const rev = Math.max(Date.now(), this.cqRev(aid) + 1);
+    this.sql.exec('INSERT INTO cq_rev (aid, rev) VALUES (?, ?) ON CONFLICT(aid) DO UPDATE SET rev = excluded.rev', aid, rev);
+    return rev;
   }
 
   /* the facilitators' side */
@@ -1882,32 +1898,35 @@ export class Corner extends DurableObject {
     Object.values(names).forEach(n => { const c = n.ceremony || 'none'; sum.rsvp[c === 'yes' || c === 'maybe' || c === 'no' ? c : 'none']++; });
     return { ok: true, now: Date.now(), ceremony: EXAM_CEREMONY, rows, notStarted, summary: sum };
   }
-  // reset a student's run (they start CyberQuest over)
+  // reset a student's run (they start CyberQuest over). Their device clears its own copy the next time a page opens.
   cqReset(q) {
-    const n = this.sql.exec('DELETE FROM cq_prog WHERE aid = ?', String(q.aid || '')).rowsWritten;
-    if (!n) return fail('input', 'No saved run for that student.');
+    const aid = String(q.aid || '');
+    const n = this.sql.exec('DELETE FROM cq_prog WHERE aid = ?', aid).rowsWritten;
+    if (!n && !this.one('SELECT aid FROM exam_att WHERE aid = ?', aid)) return fail('input', 'No saved run for that student.');
+    this.cqBump(aid);
     return this.cqAdmin();
   }
-  // move a student to a level (unlock/skip) or mark the run complete
+  /* move a student to a level (unlock/skip) or mark the run complete. Level n = they are on question n, so keys
+     1..n-1 are found and the rest are not; 0 = back to the start. The keys themselves must be in the run, because the
+     page decides where the student is from the keys they hold. */
   cqSet(q) {
     const r = this.one('SELECT * FROM cq_prog WHERE aid = ?', String(q.aid || ''));
     if (!r) return fail('input', 'No saved run for that student.');
     let st = {}; try { st = JSON.parse(r.state || '{}') || {}; } catch (e) {}
     const now = Date.now();
-    if (q.done) {
-      const lvl = 6, fin = now;
-      st.level = lvl; st.finishedAt = fin;
-      this.sql.exec("UPDATE cq_prog SET level = ?, finished = ?, status = 'done', state = ?, last = ? WHERE aid = ?",
-        lvl, fin, JSON.stringify(st), now, r.aid);
-    } else {
-      const lvl = Math.max(0, Math.min(6, Math.round(Number(q.level))));
-      if (!(lvl >= 0 && lvl <= 6)) return fail('input', 'Pick a level from 0 to 6.');
-      st.level = lvl;
-      const fin = lvl >= 6 ? (r.finished || now) : 0;
-      st.finishedAt = fin || undefined;
-      this.sql.exec('UPDATE cq_prog SET level = ?, finished = ?, status = ?, state = ?, last = ? WHERE aid = ?',
-        lvl, fin, lvl >= 6 ? 'done' : 'started', JSON.stringify(st), now, r.aid);
-    }
+    const lvl = q.done ? 7 : Math.round(Number(q.level));
+    if (!(lvl >= 0 && lvl <= 7)) return fail('input', 'Pick a level from 0 to 6.');
+    const have = Math.max(0, lvl - 1); // keys found
+    const at = st.levelAt && typeof st.levelAt === 'object' ? st.levelAt : {};
+    st.keys = CQ_KEYS.map((k, i) => i < have ? k : null);
+    st.levelAt = {};
+    for (let i = 1; i <= have; i++) st.levelAt[i] = Number(at[i]) || now;
+    const fin = have >= 6 ? (Number(r.finished) || now) : 0;
+    st.finishedAt = fin;
+    st.level = Math.min(6, lvl);
+    st.rev = this.cqBump(r.aid);
+    this.sql.exec('UPDATE cq_prog SET level = ?, finished = ?, status = ?, state = ?, last = ? WHERE aid = ?',
+      st.level, fin, fin ? 'done' : 'started', JSON.stringify(st), now, r.aid);
     return this.cqAdmin();
   }
   examAdmin() {
