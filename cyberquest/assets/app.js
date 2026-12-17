@@ -5,7 +5,7 @@ const H=['2asq2hfl64b','h3j2z9etti','1l44eq7b8d9','2b113r75nsv','169gyoey4av','1
 const PAGES=['index.html','q2.html','q3.html','q4.html','q5.html','q6.html','done.html'];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const KEY='cq2';
-let S={nick:'',amb:'',keys:[null,null,null,null,null,null],levelAt:{},wrong:[],startedAt:0,finishedAt:0,dl:0,hints:0};
+let S={nick:'',amb:'',keys:[null,null,null,null,null,null],levelAt:{},wrong:[],startedAt:0,finishedAt:0,dl:0,hints:0,rev:0};
 /* Progress lives in localStorage so it survives closing the tab or reloading.
    Older builds used sessionStorage — migrate any such state once. */
 let LS=null;try{LS=window.localStorage;}catch(e){LS=null;}
@@ -28,7 +28,7 @@ function cqState(){
   const found=S.keys.filter(Boolean).length,pageLvl=(page>=1&&page<=6)?page:(page>=7?6:0);
   return {nick:S.nick||'',amb:S.amb||'',cert:S.cert||'',attend:S.attend||'',pwStore:S.pwStore||'',pwRemember:S.pwRemember||'',
     keys:S.keys,levelAt:S.levelAt,wrong:(S.wrong||[]).slice(-50),level:Math.max(found,pageLvl),
-    startedAt:S.startedAt||0,finishedAt:S.finishedAt||0,dl:S.dl||0,hints:S.hints||0};
+    startedAt:S.startedAt||0,finishedAt:S.finishedAt||0,dl:S.dl||0,hints:S.hints||0,rev:Number(S.rev)||0};
 }
 function post(body){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
   return fetch(SERVER,{method:'POST',body:JSON.stringify(body),signal:c.signal}).then(r=>r.json()).then(r=>{clearTimeout(t);return r;},()=>{clearTimeout(t);return null;});
@@ -37,11 +37,55 @@ let syncT=null;
 function sync(now){
   if(!S.cid||!S.nick)return Promise.resolve(null);
   if(syncT){clearTimeout(syncT);syncT=null;}
-  const go=()=>post({action:'cqSave',id:S.cid,state:cqState()});
+  // the server refuses a save from a copy older than a facilitator's reset/move: then load the server's copy instead
+  const go=()=>post({action:'cqSave',id:S.cid,state:cqState()}).then(r=>{if(r&&!r.ok&&r.reason==='stale')check();return r;});
   if(now)return go();
   return new Promise(res=>{syncT=setTimeout(()=>{syncT=null;go().then(res);},1200);});
 }
 function pull(id){return post({action:'cqLoad',id:id});}
+/* A facilitator can reset a run or move it to a level (CyberQuest tab of the attendance page). The server stamps each
+   such change with a rising number (rev). When the server's rev is newer than the one this device holds, the server's
+   copy wins over the progress kept here: a reset clears it, a move replaces the keys. force = take the server's copy
+   even when it is not newer (a name picked on a new device).
+   Returns 'reset', 'applied' or null. */
+const RUN=['nick','amb','pwStore','pwRemember','keys','levelAt','wrong','startedAt','finishedAt','dl','hints'];
+function clearRun(){
+  try{if(LS&&S.nick)LS.removeItem('cq2q4:'+S.nick);}catch(e){}
+  S.nick='';S.amb='';S.pwStore='';S.pwRemember='';S.keys=[null,null,null,null,null,null];S.levelAt={};S.wrong=[];
+  S.startedAt=0;S.finishedAt=0;S.dl=0;S.hints=0;
+}
+function adopt(p,force){
+  if(!p||!p.ok)return null;
+  const rev=Number(p.rev)||0,newer=rev>(Number(S.rev)||0);
+  if(p.found&&p.state&&(newer||force)){
+    const st=p.state;
+    if(newer){clearRun();}
+    ['cert','attend'].concat(RUN).forEach(f=>{if(st[f]!=null)S[f]=st[f];});
+    if(!Array.isArray(S.keys)||S.keys.length!==6)S.keys=[null,null,null,null,null,null];
+    if(!S.levelAt||typeof S.levelAt!=='object')S.levelAt={};
+    if(!Array.isArray(S.wrong))S.wrong=[];
+    S.rev=Math.max(rev,Number(S.rev)||0);save();return 'applied';
+  }
+  if(!p.found&&newer){clearRun();S.rev=rev;save();return 'reset';}
+  return null;
+}
+/* on every page: ask the server whether staff changed this run, and if so go where the student now belongs */
+let checking=null;
+function check(){
+  if(!S.cid)return Promise.resolve(null);
+  if(checking)return checking;
+  checking=pull(S.cid).then(p=>{
+    const r=adopt(p,false);
+    if(r){
+      if(syncT){clearTimeout(syncT);syncT=null;}
+      const to=r==='reset'?PAGES[0]:(resumeTarget()||PAGES[0]);
+      if(page===1&&to===PAGES[0])location.reload();
+      else location.replace(to);
+    }
+    return r;
+  }).finally(()=>{checking=null;});
+  return checking;
+}
 function bump(field,by){S[field]=(Number(S[field])||0)+(by||1);save();sync();}
 /* Where a returning student should continue: the first level still missing its key,
    or done.html once all 6 are found. null when there is no saved nickname yet. */
@@ -105,7 +149,7 @@ $$('form[data-k]').forEach(f=>f.addEventListener('submit',e=>{
 function wipe(){try{if(LS)LS.removeItem(KEY);}catch(e){}try{sessionStorage.removeItem(KEY);}catch(e){}try{if(LS&&S.nick)LS.removeItem('cq2q4:'+S.nick);}catch(e){}}
 const rs=$('#reset');if(rs)rs.onclick=()=>{wipe();location.href=PAGES[0];};
 
-window.CQ={S,save,hash,cap,show,nav,header,fillNick,resumeTarget,wipe,sync,pull,bump,cqState,PAGES,H};
+window.CQ={S,save,hash,cap,show,nav,header,fillNick,resumeTarget,wipe,sync,pull,adopt,check,clearRun,bump,cqState,PAGES,H};
 if(guard()){
   header();fillNick();
   // record when the run started (first guarded page with a nickname) and when it finished (the done page)
@@ -115,4 +159,6 @@ if(guard()){
     sync();
   }
 }
+// a facilitator may have reset or moved this run since this device last saw it (also when the page sent us back above)
+if(S.cid)check();
 })();

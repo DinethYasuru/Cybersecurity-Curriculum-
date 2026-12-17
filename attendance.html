@@ -2351,13 +2351,13 @@ function paneCqOne(box){
      ${s.pwStore?`<div class="li"><div class="l"><div class="nm"><b>Stores passwords safely</b><span>Level 4 choice</span></div></div><span class="chip ${s.pwStore==='yes'?'p':'x'}">${s.pwStore==='yes'?'Yes':'No'}</span></div>`:''}
    </div></div>`:''}
    ${wrong.length?`<div class="card mb"><div class="card-h"><h3>Wrong key tries</h3><span class="chip g">${wrong.length}</span></div><div class="list">${wrong.slice(0,50).map(w=>`<div class="li"><div class="l"><div class="nm"><b>Level ${w.k}: ${CQ_LV[w.k-1]||''}</b><span>typed “${esc(String(w.v||''))}”</span></div></div><span class="hint">${esc(niceMs(w.at))}</span></div>`).join('')}</div></div>`:''}
-   ${lead&&a.state?`<div class="card"><h3>Facilitator controls</h3><p class="hint mb">Use these only when a student is stuck or asks to start over.</p>
+   ${lead&&a.state?`<div class="card"><h3>Facilitator controls</h3><p class="hint mb">Use these only when a student is stuck or asks to start over. The change reaches their phone or computer the next time a CyberQuest page opens there, even if it still holds their old progress.</p>
      <div class="row"><label style="margin:0">Move to level</label><select id="cqLv" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${n===a.level?' selected':''}>${n===0?'Not started':'Level '+n+' — '+(CQ_LV[n-1]||'')}</option>`).join('')}</select><button class="btn small" id="cqSetB">Set level</button></div>
      <div class="row mt">${a.status!=='done'?'<button class="btn small ghost" id="cqDone">Mark complete</button>':''}<button class="btn small danger" id="cqReset">Reset their run</button></div></div>`:lead?`<div class="card"><p class="hint">No saved run to change yet.</p></div>`:''}</div>`;
   $('#cqBack').onclick=()=>{CQS.view=null;renderPane()};
   const back=x=>{if(!x.ok)return toast(x.message,true);CQS.d=x;renderPane()};
   if(!lead||!a.state)return;
-  const sl=$('#cqSetB');if(sl)sl.onclick=async()=>{const lv=Number($('#cqLv').value);const x=await adminCall({action:'cqSet',aid:a.aid,level:lv});if(!x.ok)return toast(x.message,true);CQS.d=x;toast('Moved to '+(lv?'level '+lv:'not started')+'.');renderPane()};
+  const sl=$('#cqSetB');if(sl)sl.onclick=async()=>{const lv=Number($('#cqLv').value);const x=await adminCall({action:'cqSet',aid:a.aid,level:lv});if(!x.ok)return toast(x.message,true);CQS.d=x;toast('Moved to '+(lv?'level '+lv:'the start')+'. Keys before it are marked found.');renderPane()};
   const dn=$('#cqDone');if(dn)dn.onclick=async()=>{if(!await ask({title:'Mark the quest complete?',text:a.name+' will be shown as finished, with all six keys.',ok:'Mark complete'}))return;const x=await adminCall({action:'cqSet',aid:a.aid,done:true});if(!x.ok)return toast(x.message,true);CQS.d=x;toast('Marked complete.');renderPane()};
   const rs=$('#cqReset');if(rs)rs.onclick=async()=>{if(!await ask({title:'Reset their CyberQuest run?',text:a.name+' starts over from level 1. Their saved progress is cleared (the certificate and RSVP are kept).',ok:'Reset'}))return;const x=await adminCall({action:'cqReset',aid:a.aid});if(!x.ok)return toast(x.message,true);CQS.d=x;CQS.view=null;toast('Reset. They start over.');renderPane()};
 }
@@ -2447,7 +2447,7 @@ const SERVER_NEEDS=9;
 // this page's own version: change it with every change to attendance.html (the date; .2, .3 for more changes that day)
 const APP_VERSION='2026.12.16.3';
 // the server version this page was made with: keep it equal to SERVER_VERSION in attendance-server.js (the tests check)
-const SERVER_LATEST=40;
+const SERVER_LATEST=41;
 const oldServer=()=>!isDemo()&&DATA&&DATA.status&&(DATA.status.version||0)<SERVER_NEEDS;
 function oldServerHTML(){return `<div class="msg err mb" id="oldSrv"><b>Update the server code.</b> Your Google Apps Script still runs an older copy, so opening past days and other newer features will fail. In the Sheet open <b>Extensions › Apps Script</b>, replace everything in <code>Code.gs</code> with the new code and save. Then <b>Deploy › Manage deployments</b>, click the pencil, set <b>Version: New version</b> and <b>Deploy</b>. Do not make a new deployment, or the link changes. <button class="btn small" id="oldSrvCopy">Copy new server code</button></div>`}
 // a starter account (made by the coordinator) sets itself up before anything else

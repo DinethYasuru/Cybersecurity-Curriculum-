@@ -603,12 +603,21 @@ const A=(await call({action:'login',password:'pass12345'})).token;ok('admin logi
    ok('cq: admin sees the run with name and all data',row&&row.name==='Kavi Tester'&&row.phone==='0761230009'&&row.level===3&&row.state.amb==='Doctor'&&row.state.wrong.length===1&&r.summary.saved>=1&&r.summary.rsvp.yes>=1,{row,sum:r&&r.summary});
    r=await call({action:'cqAdmin',token:A,k:'cyber'});ok('cq: others appear as not started',(r.notStarted||[]).every(x=>x.aid!==ID),{n:r.notStarted&&r.notStarted.length});
    r=await call({action:'cqSet',token:A,k:'cyber',aid:ID,done:true});const d1=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
-   ok('cq: lead marks complete',d1&&d1.status==='done'&&d1.level===6,d1);
+   ok('cq: lead marks complete',d1&&d1.status==='done'&&d1.level===6&&d1.state.keys.every(Boolean)&&d1.state.finishedAt>0,d1);
    r=await call({action:'cqSet',token:A,k:'cyber',aid:ID,level:2});const d2=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
-   ok('cq: lead moves to a level',d2&&d2.status==='started'&&d2.level===2,d2);
+   ok('cq: lead moves to a level (only the keys before it are found)',d2&&d2.status==='started'&&d2.level===2&&d2.state.keys[0]==='Deception'&&d2.state.keys.filter(Boolean).length===1&&!d2.state.finishedAt&&d2.state.rev>0,d2);
+   r=await X({action:'cqSave',id:ID,state:Object.assign({},st,{keys:['Deception','Internet','Network','Ethics','Threat','Hackers'],finishedAt:9,rev:0})});
+   ok('cq: an old copy on the device cannot undo the move',!r.ok&&r.reason==='stale'&&r.rev===d2.state.rev,r);
+   r=await X({action:'cqLoad',id:ID});const rv=r.rev;ok('cq: the device loads the move with its rev',r.ok&&r.found&&r.rev>0&&r.state.rev===r.rev&&r.state.keys.filter(Boolean).length===1&&r.status==='started',r);
+   r=await X({action:'cqSave',id:ID,state:Object.assign({},r.state,{level:2})});ok('cq: saves from the new copy go through',r.ok,r);
+   r=await call({action:'cqSet',token:A,k:'cyber',aid:ID,level:6});const d6=r.ok&&(r.rows||[]).find(x=>x.aid===ID);
+   ok('cq: level 6 = on question 6, five keys, not finished',d6&&d6.status==='started'&&d6.level===6&&d6.state.keys.filter(Boolean).length===5&&d6.state.rev>rv,d6);
    r=await call({action:'cqSet',aid:ID,level:2});ok('cq: control needs a sign-in',!r.ok,r);
    r=await call({action:'cqReset',token:A,k:'cyber',aid:ID});ok('cq: reset clears the run',r.ok&&!(r.rows||[]).find(x=>x.aid===ID),r);
-   r=await X({action:'cqLoad',id:ID});ok('cq: after reset, nothing to load',r.ok&&r.found===false,r);
+   r=await X({action:'cqLoad',id:ID});ok('cq: after reset, nothing to load, with a newer rev',r.ok&&r.found===false&&r.rev>d6.state.rev,r);const rr=r.rev;
+   r=await X({action:'cqSave',id:ID,state:d6.state});ok('cq: the old finished copy on a device cannot come back after a reset',!r.ok&&r.reason==='stale',r);
+   r=await X({action:'cqSave',id:ID,state:{nick:'Kavi',keys:[null,null,null,null,null,null],level:1,rev:rr}});ok('cq: the fresh run after a reset saves',r.ok,r);
+   r=await call({action:'cqReset',token:A,k:'cyber',aid:'nosuch'});ok('cq: reset of an unknown id is refused',!r.ok,r);
    await call({action:'examCfgSet',token:A,k:'cyber',on:false}); }
 
  console.log(f ? '\n' + f + ' FAILED' : '\nALL PASS'); process.exit(f ? 1 : 0);
